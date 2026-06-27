@@ -1,0 +1,42 @@
+[config]
+schemaVersion = "0.0.1"
+
+[package]
+# PLACEHOLDER: your Thunderstore team or username (no spaces).
+namespace        = "YourNamespace"
+# PLACEHOLDER: your mod name (no spaces — use underscores).
+name             = "MyMod"
+versionNumber    = "1.0.0"
+# PLACEHOLDER: one sentence shown on the Thunderstore listing.
+description      = "A short description of your mod."
+# PLACEHOLDER: link to your GitHub repo or mod homepage.
+websiteUrl       = "https://github.com/YOURNAME/MyMod"
+containsNsfwContent = false
+
+[package.dependencies]
+# Core BepInEx pack — always required.
+bbepis-BepInExPack         = "5.4.2120"
+# PLACEHOLDER: set to the minimum MQDAPI.Core version your mod requires.
+# Update this version number if you use features from a later MQDAPI release.
+MQDModding-MQDAPI_Core     = "0.1.0"
+
+[build]
+# icon.png must be exactly 256×256 pixels (PNG).
+# Replace the placeholder at the repository root before publishing.
+icon   = "../icon.png"
+# This README is shown on the Thunderstore listing page.
+readme = "./README.md"
+outdir = "./build"
+
+[[build.copy]]
+# Copies the Release DLL into the Thunderstore package.
+# Run `dotnet build -c Release` before running `tcli build`.
+source = "./bin/Release/netstandard2.1"
+target = "./plugins/MyMod"
+
+[publish]
+repository  = "https://thunderstore.io"
+# PLACEHOLDER: replace with the correct Thunderstore community slug for MQD.
+communities = ["TODO_game_community"]
+# PLACEHOLDER: pick the categories that describe your mod.
+categories  = ["mods"]

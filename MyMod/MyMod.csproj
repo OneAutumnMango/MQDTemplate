@@ -1,0 +1,86 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!--
+      PLACEHOLDER: rename RootNamespace and AssemblyName to match your mod.
+      Example: MyMod → CoolItemsMod
+    -->
+    <RootNamespace>MyMod</RootNamespace>
+    <AssemblyName>MyMod</AssemblyName>
+
+    <!-- Match MQDAPI's target framework and language settings exactly. -->
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>preview</LangVersion>
+    <Nullable>annotations</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+
+    <!-- Suppress NuGet prerelease-feed warning for netstandard2.1. -->
+    <NoWarn>$(NoWarn);NU5104</NoWarn>
+
+    <!--
+      Optional: set to your MQD game installation folder to auto-deploy after every build.
+      Example: <GameDir>C:\Program Files (x86)\Steam\steamapps\common\MQD</GameDir>
+
+      To keep the path out of version control, set it in a gitignored .user file instead.
+      Create MyMod/MyMod.csproj.user with:
+        <?xml version="1.0" encoding="utf-8"?>
+        <Project>
+          <PropertyGroup>
+            <GameDir>C:\...\MQD</GameDir>
+          </PropertyGroup>
+        </Project>
+    -->
+    <!-- <GameDir></GameDir> -->
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!--
+      Unity and BepInEx compile-time stubs.
+      These are provided by the runtime environment; do not ship them with your mod.
+      Update UnityEngine.Modules to match the game's actual Unity version when known.
+    -->
+    <PackageReference Include="UnityEngine.Modules" Version="2021.3.33" />
+    <PackageReference Include="BepInEx.Core" Version="5.4.21" />
+    <PackageReference Include="BepInEx.Analyzers" Version="1.0.8"
+      PrivateAssets="all"
+      IncludeAssets="runtime; build; native; contentfiles; analyzers; buildtransitive" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!--
+      MQDAPI.Core — local DLL reference.
+
+      Before building:
+        1. Download MQDAPI.Core.dll from the MQDAPI GitHub Releases page.
+        2. Place it at:  libs/MQDAPI.Core.dll  (relative to the solution root).
+
+      Private=false: MSBuild will NOT copy this DLL to the output folder.
+      BepInEx loads MQDAPI.Core.dll from its own plugins/ directory at runtime.
+      Shipping a duplicate inside your mod's folder causes assembly conflicts.
+
+      Future: when MQDAPI publishes to NuGet, replace with:
+        <PackageReference Include="MQDAPI.Core" Version="0.*" />
+      and delete this Reference block.
+    -->
+    <Reference Include="MQDAPI.Core">
+      <HintPath>..\libs\MQDAPI.Core.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+  <!--
+    DeployToBepInEx: copies the built DLL into the game's BepInEx plugins folder.
+    Only runs when GameDir is set (see property above).
+  -->
+  <Target Name="DeployToBepInEx" AfterTargets="Build" Condition="'$(GameDir)' != ''">
+    <MakeDir Directories="$(GameDir)\BepInEx\plugins\$(AssemblyName)\" />
+    <Copy
+      SourceFiles="$(OutputPath)$(AssemblyName).dll"
+      DestinationFolder="$(GameDir)\BepInEx\plugins\$(AssemblyName)\" />
+    <Message
+      Importance="high"
+      Text="[$(AssemblyName)] Deployed → $(GameDir)\BepInEx\plugins\$(AssemblyName)\" />
+  </Target>
+
+</Project>
