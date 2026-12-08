@@ -2,6 +2,7 @@ using HarmonyLib;
 using MQDFramework;
 using MQDFramework.Logging;
 
+//#if (!no-tutorial)
 // EXAMPLE MODULE AND PATCH
 // ------------------------
 // A module groups patches so they load and unload together; the framework removes them again
@@ -14,6 +15,7 @@ using MQDFramework.Logging;
 // This file can be deleted entirely if the mod needs no Harmony patches (also remove
 // LoadExampleModule in Plugin.cs).
 
+//#endif
 namespace MyMod.Patches
 {
     /// <summary>A module that applies the example patch when loaded and removes it when unloaded.</summary>
@@ -57,8 +59,10 @@ namespace MyMod.Patches
         }
     }
 
+    //#if (!no-tutorial)
     // STUB: remove once a real game class is referenced. It only lets the template compile
     // before any game assembly is available.
+    //#endif
     internal static class ExampleTarget
     {
         internal static void ExampleMethod() { }

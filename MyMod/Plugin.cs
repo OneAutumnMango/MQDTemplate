@@ -8,7 +8,9 @@ using MQDFramework.UI;
 
 namespace MyMod
 {
+    //#if (!no-tutorial)
     // Inside the namespace so the formatter's using-sort does not depend on the mod's name.
+    //#endif
     using MyMod.Patches;
 
     /// <summary>
@@ -52,7 +54,9 @@ namespace MyMod
 
             CheckGameVersion();
 
+            //#if (!no-tutorial)
             // Registers the mod with the framework and adds an overlay section (toggle key: F6 by default).
+            //#endif
             RegisterMod(PluginName, "A short description of your mod.", DrawUI);
 
             LoadExampleModule();
@@ -78,7 +82,9 @@ namespace MyMod
         {
             if (!string.IsNullOrEmpty(ExpectedGameVersion))
             {
+                //#if (!no-tutorial)
                 // Logs one warning per mod on a mismatch; never blocks the mod.
+                //#endif
                 GameVersion.Check(PluginName, ExpectedGameVersion);
             }
         }
@@ -92,7 +98,9 @@ namespace MyMod
             }
             catch (Exception ex)
             {
+                //#if (!no-tutorial)
                 // A module's own load failure propagates; never let it escape Awake.
+                //#endif
                 Logger.LogError($"Could not load {ExampleModule.Name}: {ex}");
             }
         }

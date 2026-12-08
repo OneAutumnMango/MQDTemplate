@@ -1,20 +1,30 @@
+<!--#if (!no-tutorial) -->
 <!--
   Copy this file to Config.Build.user.props (same folder; it is gitignored) and edit the paths.
   All three properties are optional. You can also pass any of them on the command line: dotnet build -p:GameDir="..."
 -->
+<!--#endif -->
 <Project>
   <PropertyGroup>
+    <!--#if (!no-tutorial) -->
     <!-- Game install folder (holds the *_Data folder). When set, the build references the game's own DLLs from *_Data/Managed instead of the UnityEngine.Modules stubs. -->
+    <!--#endif -->
     <GameDir>C:\Program Files (x86)\Steam\steamapps\common\MageQuit</GameDir>
+    <!--#if (!no-tutorial) -->
 
     <!-- Optional: the game's Managed folder. Found automatically under GameDir when it has exactly one *_Data folder; set it here (with or without a trailing slash) otherwise.
     <ManagedDir>C:\Program Files (x86)\Steam\steamapps\common\MageQuit\MageQuit_Data\Managed</ManagedDir>
     -->
+    <!--#endif -->
+    <!--#if (!no-tutorial) -->
 
     <!-- Hot reload: BepInEx ScriptEngine folder. The build copies the .dll and .pdb here. -->
+    <!--#endif -->
     <ScriptsDeployDir>C:\Program Files (x86)\Steam\steamapps\common\MageQuit\BepInEx\scripts</ScriptsDeployDir>
+    <!--#if (!no-tutorial) -->
 
     <!-- Normal install: BepInEx plugins folder. The build copies the .dll to a folder named after your mod. -->
+    <!--#endif -->
     <PluginsDeployDir>C:\Program Files (x86)\Steam\steamapps\common\MageQuit\BepInEx\plugins</PluginsDeployDir>
   </PropertyGroup>
 </Project>

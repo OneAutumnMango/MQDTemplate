@@ -30,6 +30,23 @@
       ]
     }
   ],
+  "SpecialCustomOperations": {
+    "**/*.template": {
+      "operations": [
+        {
+          "type": "conditional",
+          "configuration": {
+            "if": ["<!--#if"],
+            "else": ["<!--#else"],
+            "elseif": ["<!--#elseif"],
+            "endif": ["<!--#endif"],
+            "trim": "true",
+            "wholeLine": "true"
+          }
+        }
+      ]
+    }
+  },
   "symbols": {
     "guid": {
       "type": "parameter",
@@ -50,6 +67,18 @@
       "datatype": "bool",
       "defaultValue": "false",
       "description": "Publicize Assembly-CSharp so internal game members can be used (needs GameDir)."
+    },
+    "no-tutorial": {
+      "type": "parameter",
+      "datatype": "bool",
+      "defaultValue": "false",
+      "description": "Omit the explanatory comments from the generated project files and example code (XML doc comments are kept)."
+    },
+    "library": {
+      "type": "parameter",
+      "datatype": "bool",
+      "defaultValue": "false",
+      "description": "Add NuGet package metadata to the mod project so it can be packed as a library (nothing is packed or published automatically)."
     }
   }
 }

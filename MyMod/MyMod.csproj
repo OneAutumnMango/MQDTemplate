@@ -3,22 +3,26 @@
     <RootNamespace>MyMod</RootNamespace>
     <AssemblyName>MyMod</AssemblyName>
 
+    <!--#if (!no-tutorial) -->
     <!--
       net472, not netstandard: a Unity 2018.4 game may ship no netstandard.dll, and then a netstandard
       build cannot load. When the real game's Unity version and runtime profile are known, change the
       two values below (UnityVersion picks the UnityEngine.Modules stubs).
     -->
+    <!--#endif -->
     <TargetFramework>net472</TargetFramework>
     <UnityVersion>2018.4.0</UnityVersion>
     <BepInExVersion>5.4.21</BepInExVersion>
     <HarmonyXVersion>2.7.0</HarmonyXVersion>
 
+    <!--#if (!no-tutorial) -->
     <!--
       MQDFramework release to build against. The build downloads its DLLs from the GitHub release into
       libs/<version>/ on first use; change this number to move to a newer framework (and raise the
       [BepInDependency] version in Plugin.cs to match). To use your own copy of the DLLs instead, point
       MQDLibsDir at a folder that already holds them (for example in MyMod.csproj.user).
     -->
+    <!--#endif -->
     <MQDFrameworkVersion>0.1.2</MQDFrameworkVersion>
     <MQDLibsDir Condition="'$(MQDLibsDir)' == ''"
       >$(MSBuildThisFileDirectory)..\libs\$(MQDFrameworkVersion)\</MQDLibsDir>
@@ -27,6 +31,21 @@
     <Nullable>enable</Nullable>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <NoWarn>$(NoWarn);1591</NoWarn>
+    <!--#if (library) -->
+    <!--#if (!no-tutorial) -->
+    <!-- Library metadata for a NuGet package. Fill in Authors, Description and RepositoryUrl before packing. This only adds metadata; nothing is packed or published by the build. -->
+    <!--#endif -->
+    <IsPackable>true</IsPackable>
+    <PackageId>$(AssemblyName)</PackageId>
+    <Authors></Authors>
+    <Description></Description>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <RepositoryUrl></RepositoryUrl>
+    <!--#else -->
+    <IsPackable>false</IsPackable>
+    <!--#endif -->
+    <!--#if (!no-tutorial) -->
 
     <!--
       Per-machine deploy folders (ScriptsDeployDir, PluginsDeployDir) and GameDir are set in the gitignored
@@ -34,10 +53,13 @@
       ScriptsDeployDir: hot reload through BepInEx ScriptEngine (copies the .dll and the .pdb).
       PluginsDeployDir: a normal plugin install (copies the .dll only).
     -->
+    <!--#endif -->
   </PropertyGroup>
 
   <ItemGroup>
+    <!--#if (!no-tutorial) -->
     <!-- Compile-time stubs only; the game and BepInEx provide the real assemblies at runtime. -->
+    <!--#endif -->
     <PackageReference
       Include="BepInEx.Core"
       Version="$(BepInExVersion)"
@@ -50,18 +72,26 @@
       PrivateAssets="all"
       ExcludeAssets="runtime"
     />
+    <!--#if (!no-tutorial) -->
     <!-- Lets net472 projects build on machines without the .NET Framework targeting pack (for example Linux CI). -->
+    <!--#endif -->
     <PackageReference
       Include="Microsoft.NETFramework.ReferenceAssemblies"
       Version="1.0.3"
       PrivateAssets="all"
     />
+    <!--#if (!no-tutorial) -->
     <!-- Polyfills newer C# language features (nullable attributes, init, records) on net472. -->
+    <!--#endif -->
     <PackageReference Include="PolySharp" Version="1.15.0" PrivateAssets="all" />
+    <!--#if (!no-tutorial) -->
     <!-- BepInEx plugin analyzers: flag a malformed [BepInPlugin] GUID or version at compile time. -->
+    <!--#endif -->
     <PackageReference Include="BepInEx.Analyzers" Version="1.*" PrivateAssets="all" />
     <!--#if (publicize) -->
+    <!--#if (!no-tutorial) -->
     <!-- Publicizes the game assembly marked Publicize="true" below; has no effect without a resolved ManagedDir. -->
+    <!--#endif -->
     <PackageReference
       Include="BepInEx.AssemblyPublicizer.MSBuild"
       Version="0.4.3"
@@ -70,12 +100,16 @@
     <!--#endif -->
   </ItemGroup>
 
+  <!--#if (!no-tutorial) -->
   <!-- Accept ManagedDir with or without a trailing slash, and with mixed separators (TreatAsLocalProperty on <Project> lets this override -p:ManagedDir). -->
+  <!--#endif -->
   <PropertyGroup Condition="'$(ManagedDir)' != ''">
     <ManagedDir>$([MSBuild]::NormalizeDirectory('$(ManagedDir)'))</ManagedDir>
   </PropertyGroup>
 
+  <!--#if (!no-tutorial) -->
   <!-- Unity stubs, used unless ManagedDir points at the game's own *_Data/Managed folder (see Directory.Build.props). -->
+  <!--#endif -->
   <ItemGroup Condition="!Exists('$(ManagedDir)')">
     <PackageReference
       Include="UnityEngine.Modules"
@@ -85,10 +119,14 @@
     />
   </ItemGroup>
 
+  <!--#if (!no-tutorial) -->
   <!-- The game's own DLLs, referenced in place (Private=false: never copied to your output). Runtime and BCL assemblies are skipped. -->
+  <!--#endif -->
   <ItemGroup Condition="Exists('$(ManagedDir)')">
     <!--#if (publicize) -->
+    <!--#if (!no-tutorial) -->
     <!-- Assembly-CSharp is referenced separately below so BepInEx.AssemblyPublicizer can make its internal members accessible. -->
+    <!--#endif -->
     <LocalReferences
       Include="$(ManagedDir)*.dll"
       Exclude="$(ManagedDir)Assembly-CSharp.dll;$(ManagedDir)Mono*.dll;$(ManagedDir)netstandard.dll;$(ManagedDir)System*.dll;$(ManagedDir)mscorlib.dll"
@@ -119,11 +157,13 @@
   </Target>
 
   <ItemGroup>
+    <!--#if (!no-tutorial) -->
     <!--
       MQDFramework, referenced from libs/<version>/ (fetched by the FetchMQDFramework target below).
       Private=false: do not copy these into your mod's output. BepInEx loads them from
       BepInEx/plugins/MQDFramework/ at runtime; a second copy causes assembly conflicts.
     -->
+    <!--#endif -->
     <Reference Include="MQDFramework">
       <HintPath>$(MQDLibsDir)MQDFramework.dll</HintPath>
       <Private>false</Private>
@@ -134,7 +174,9 @@
     </Reference>
   </ItemGroup>
 
+  <!--#if (!no-tutorial) -->
   <!-- Downloads the framework DLLs (and their XML docs, for IntelliSense) once, when libs/<version>/ is missing them. -->
+  <!--#endif -->
   <Target
     Name="FetchMQDFramework"
     BeforeTargets="ResolveAssemblyReferences"
@@ -172,7 +214,9 @@
     />
   </Target>
 
+  <!--#if (!no-tutorial) -->
   <!-- Hot reload deploy: ScriptEngine fails to load a DLL that has no .pdb next to it, so both files are copied. -->
+  <!--#endif -->
   <Target
     Name="DeployToScripts"
     AfterTargets="Build"
@@ -185,7 +229,9 @@
     <Message Importance="high" Text="[$(AssemblyName)] Deployed to $(ScriptsDeployDir)" />
   </Target>
 
+  <!--#if (!no-tutorial) -->
   <!-- Normal plugin deploy: BepInEx/plugins/<AssemblyName>/<AssemblyName>.dll -->
+  <!--#endif -->
   <Target
     Name="DeployToPlugins"
     AfterTargets="Build"
