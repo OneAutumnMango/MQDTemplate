@@ -158,7 +158,7 @@ check the release workflow runs. The generated CI runs on `ubuntu-latest`; to bu
 Change the version in three places, all to the same number:
 
 1. `MQDFrameworkVersion` in `CoolMod/CoolMod.csproj`. The next build downloads that release into its own `libs/<version>/` folder.
-2. The version in `[BepInDependency("com.mqdframework.core", "0.1.1")]` in `CoolMod/Plugin.cs`. BepInEx refuses to
+2. The version in `[BepInDependency("com.mqdframework.core", "0.1.2")]` in `CoolMod/Plugin.cs`. BepInEx refuses to
    load the mod when an older framework is installed.
 3. The `MQDFramework ... or later` requirement line in `CoolMod/README.md`.
 

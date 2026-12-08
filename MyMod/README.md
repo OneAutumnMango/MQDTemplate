@@ -5,7 +5,7 @@
 ## Requirements
 
 - [BepInEx 5](https://github.com/BepInEx/BepInEx/releases)
-- [MQDFramework](https://github.com/OneAutumnMango/MQDFramework/releases) 0.1.1 or later
+- [MQDFramework](https://github.com/OneAutumnMango/MQDFramework/releases) 0.1.2 or later
 - Optional, for hot reload while developing: [BepInEx ScriptEngine](https://github.com/BepInEx/BepInEx.Debug)
 
 ## Installation

@@ -20,7 +20,7 @@
       [BepInDependency] version in Plugin.cs to match). To use your own copy of the DLLs instead, point
       MQDLibsDir at a folder that already holds them (for example in MyMod.csproj.user).
     -->
-    <MQDFrameworkVersion>0.1.1</MQDFrameworkVersion>
+    <MQDFrameworkVersion>0.1.2</MQDFrameworkVersion>
     <MQDLibsDir Condition="'$(MQDLibsDir)' == ''">$(MSBuildThisFileDirectory)..\libs\$(MQDFrameworkVersion)\</MQDLibsDir>
 
     <LangVersion>latest</LangVersion>
