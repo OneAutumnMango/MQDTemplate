@@ -42,5 +42,19 @@ out="$(dotnet build "$sln" -c Release "-p:GameDir=$(winpath "$tmp/two")" 2>&1)";
 grep -qF 'more than one *_Data/Managed folder' <<<"$out" \
   || fail "(c) missing warning 'more than one *_Data/Managed folder'"
 
+# (d) ManagedDir set explicitly without a trailing slash: its DLLs become LocalReferences and the Unity stubs are dropped.
+mkdir -p "$tmp/managed"
+: > "$tmp/managed/stub.dll"
+csproj="$dir/$name/$name.csproj"
+out="$(dotnet msbuild "$csproj" "-p:ManagedDir=$(winpath "$tmp/managed")" -getItem:LocalReferences -getItem:PackageReference 2>&1)"; rc=$?
+[ "$rc" -eq 0 ] || { fail "(d) msbuild evaluation with ManagedDir exited $rc"; echo "$out" | tail -20; }
+grep -qF 'stub.dll' <<<"$out" || fail "(d) ManagedDir without trailing slash did not yield stub.dll in LocalReferences"
+if grep -qF 'UnityEngine.Modules' <<<"$out"; then fail "(d) UnityEngine.Modules stubs still referenced with ManagedDir set"; fi
+
+# (e) ManagedDir set to a folder that does not exist: warning, stubs used, build still succeeds.
+out="$(dotnet build "$sln" -c Release "-p:ManagedDir=$(winpath "$tmp/nope")" 2>&1)"; rc=$?
+[ "$rc" -eq 0 ] || { fail "(e) build with missing ManagedDir exited $rc"; echo "$out" | tail -20; }
+grep -qF 'ManagedDir is set but the folder does not exist' <<<"$out"   || fail "(e) missing warning 'ManagedDir is set but the folder does not exist'"
+
 if [ "$failed" -ne 0 ]; then exit 1; fi
 echo "OK"

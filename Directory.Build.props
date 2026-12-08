@@ -14,7 +14,7 @@
     <MQDDataDirs>$([System.IO.Directory]::GetDirectories('$(GameDir)', '*_Data'))</MQDDataDirs>
   </PropertyGroup>
   <PropertyGroup Condition="'$(MQDDataDirs)' != '' And !$(MQDDataDirs.Contains(';'))">
-    <ManagedDir Condition="Exists('$(MQDDataDirs)/Managed')">$(MQDDataDirs)/Managed/</ManagedDir>
+    <ManagedDir Condition="Exists('$(MQDDataDirs)/Managed')">$([MSBuild]::NormalizeDirectory('$(MQDDataDirs)', 'Managed'))</ManagedDir>
   </PropertyGroup>
   <PropertyGroup Condition="'$(MQDDataDirs)' != '' And $(MQDDataDirs.Contains(';'))">
     <MQDManagedAmbiguous>true</MQDManagedAmbiguous>

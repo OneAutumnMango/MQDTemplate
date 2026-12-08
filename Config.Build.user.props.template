@@ -7,6 +7,10 @@
     <!-- Game install folder (holds the *_Data folder). When set, the build references the game's own DLLs from *_Data/Managed instead of the UnityEngine.Modules stubs. -->
     <GameDir>C:\Program Files (x86)\Steam\steamapps\common\MageQuit</GameDir>
 
+    <!-- Optional: the game's Managed folder. Found automatically under GameDir when it has exactly one *_Data folder; set it here (with or without a trailing slash) otherwise.
+    <ManagedDir>C:\Program Files (x86)\Steam\steamapps\common\MageQuit\MageQuit_Data\Managed</ManagedDir>
+    -->
+
     <!-- Hot reload: BepInEx ScriptEngine folder. The build copies the .dll and .pdb here. -->
     <ScriptsDeployDir>C:\Program Files (x86)\Steam\steamapps\common\MageQuit\BepInEx\scripts</ScriptsDeployDir>
 

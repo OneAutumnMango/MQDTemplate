@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk" TreatAsLocalProperty="ManagedDir">
 
   <PropertyGroup>
     <RootNamespace>MyMod</RootNamespace>
@@ -43,6 +43,11 @@
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
   </ItemGroup>
 
+  <!-- Accept ManagedDir with or without a trailing slash, and with mixed separators (TreatAsLocalProperty on <Project> lets this override -p:ManagedDir). -->
+  <PropertyGroup Condition="'$(ManagedDir)' != ''">
+    <ManagedDir>$([MSBuild]::NormalizeDirectory('$(ManagedDir)'))</ManagedDir>
+  </PropertyGroup>
+
   <!-- Unity stubs, used unless ManagedDir points at the game's own *_Data/Managed folder (see Directory.Build.props). -->
   <ItemGroup Condition="!Exists('$(ManagedDir)')">
     <PackageReference Include="UnityEngine.Modules" Version="$(UnityVersion)" PrivateAssets="all" ExcludeAssets="runtime" />
@@ -56,6 +61,7 @@
 
   <Target Name="WarnGameDir" BeforeTargets="ResolveAssemblyReferences">
     <Warning Condition="'$(GameDir)' != '' And '$(ManagedDir)' == '' And '$(MQDManagedAmbiguous)' != 'true'" Text="GameDir is set but no *_Data/Managed folder was found under it; building against the UnityEngine.Modules stubs." />
+    <Warning Condition="'$(ManagedDir)' != '' And !Exists('$(ManagedDir)')" Text="ManagedDir is set but the folder does not exist; building against the UnityEngine.Modules stubs." />
     <Warning Condition="'$(MQDManagedAmbiguous)' == 'true'" Text="GameDir contains more than one *_Data/Managed folder; set ManagedDir explicitly. Building against the UnityEngine.Modules stubs." />
   </Target>
 
