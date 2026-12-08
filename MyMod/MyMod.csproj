@@ -56,6 +56,12 @@
     <!--#endif -->
   </PropertyGroup>
 
+  <!--#if (library) -->
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="/" />
+  </ItemGroup>
+
+  <!--#endif -->
   <ItemGroup>
     <!--#if (!no-tutorial) -->
     <!-- Compile-time stubs only; the game and BepInEx provide the real assemblies at runtime. -->
