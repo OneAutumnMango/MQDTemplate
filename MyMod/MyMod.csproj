@@ -28,10 +28,8 @@
     <NoWarn>$(NoWarn);1591</NoWarn>
 
     <!--
-      Optional per-machine deploy folders. Prefer a gitignored MyMod.csproj.user file:
-        <Project><PropertyGroup>
-          <ScriptsDeployDir>C:\...\MQD\BepInEx\scripts</ScriptsDeployDir>
-        </PropertyGroup></Project>
+      Per-machine deploy folders (ScriptsDeployDir, PluginsDeployDir) and GameDir are set in the gitignored
+      Config.Build.user.props at the solution root (see Config.Build.user.props.template), or on the command line.
       ScriptsDeployDir: hot reload through BepInEx ScriptEngine (copies the .dll and the .pdb).
       PluginsDeployDir: a normal plugin install (copies the .dll only).
     -->
@@ -41,10 +39,25 @@
     <!-- Compile-time stubs only; the game and BepInEx provide the real assemblies at runtime. -->
     <PackageReference Include="BepInEx.Core" Version="$(BepInExVersion)" PrivateAssets="all" ExcludeAssets="runtime" />
     <PackageReference Include="HarmonyX" Version="$(HarmonyXVersion)" PrivateAssets="all" ExcludeAssets="runtime" />
-    <PackageReference Include="UnityEngine.Modules" Version="$(UnityVersion)" PrivateAssets="all" ExcludeAssets="runtime" />
     <!-- Lets net472 projects build on machines without the .NET Framework targeting pack (for example Linux CI). -->
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
   </ItemGroup>
+
+  <!-- Unity stubs, used unless ManagedDir points at the game's own *_Data/Managed folder (see Directory.Build.props). -->
+  <ItemGroup Condition="!Exists('$(ManagedDir)')">
+    <PackageReference Include="UnityEngine.Modules" Version="$(UnityVersion)" PrivateAssets="all" ExcludeAssets="runtime" />
+  </ItemGroup>
+
+  <!-- The game's own DLLs, referenced in place (Private=false: never copied to your output). Runtime and BCL assemblies are skipped. -->
+  <ItemGroup Condition="Exists('$(ManagedDir)')">
+    <LocalReferences Include="$(ManagedDir)*.dll" Exclude="$(ManagedDir)Mono*.dll;$(ManagedDir)netstandard.dll;$(ManagedDir)System*.dll;$(ManagedDir)mscorlib.dll" />
+    <Reference Include="@(LocalReferences)" Private="false" />
+  </ItemGroup>
+
+  <Target Name="WarnGameDir" BeforeTargets="ResolveAssemblyReferences">
+    <Warning Condition="'$(GameDir)' != '' And '$(ManagedDir)' == '' And '$(MQDManagedAmbiguous)' != 'true'" Text="GameDir is set but no *_Data/Managed folder was found under it; building against the UnityEngine.Modules stubs." />
+    <Warning Condition="'$(MQDManagedAmbiguous)' == 'true'" Text="GameDir contains more than one *_Data/Managed folder; set ManagedDir explicitly. Building against the UnityEngine.Modules stubs." />
+  </Target>
 
   <ItemGroup>
     <!--

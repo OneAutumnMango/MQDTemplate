@@ -24,7 +24,9 @@
         "dist/**",
         ".github/modernize/**",
         ".github/workflows/template-test.yml",
-        "scripts/check-template.sh"
+        "scripts/check-template.sh",
+        "scripts/check-game-refs.sh",
+        "Config.Build.user.props"
       ]
     }
   ],

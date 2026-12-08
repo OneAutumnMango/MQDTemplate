@@ -1,0 +1,23 @@
+<Project>
+
+  <!-- Per-machine settings (GameDir, ScriptsDeployDir, PluginsDeployDir). Copy Config.Build.user.props.template to Config.Build.user.props; the copy is gitignored. -->
+  <Import Project="$(MSBuildThisFileDirectory)Config.Build.user.props" Condition="Exists('$(MSBuildThisFileDirectory)Config.Build.user.props')" />
+
+  <PropertyGroup>
+    <GameDir Condition="'$(GameDir)' == ''"></GameDir>
+    <ScriptsDeployDir Condition="'$(ScriptsDeployDir)' == ''"></ScriptsDeployDir>
+    <PluginsDeployDir Condition="'$(PluginsDeployDir)' == ''"></PluginsDeployDir>
+  </PropertyGroup>
+
+  <!-- ManagedDir: the game's *_Data/Managed folder, found under GameDir when there is exactly one *_Data folder. Set it yourself to override. -->
+  <PropertyGroup Condition="'$(ManagedDir)' == '' And '$(GameDir)' != '' And Exists('$(GameDir)')">
+    <MQDDataDirs>$([System.IO.Directory]::GetDirectories('$(GameDir)', '*_Data'))</MQDDataDirs>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(MQDDataDirs)' != '' And !$(MQDDataDirs.Contains(';'))">
+    <ManagedDir Condition="Exists('$(MQDDataDirs)/Managed')">$(MQDDataDirs)/Managed/</ManagedDir>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(MQDDataDirs)' != '' And $(MQDDataDirs.Contains(';'))">
+    <MQDManagedAmbiguous>true</MQDManagedAmbiguous>
+  </PropertyGroup>
+
+</Project>
