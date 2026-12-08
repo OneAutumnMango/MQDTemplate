@@ -41,6 +41,10 @@
     <PackageReference Include="HarmonyX" Version="$(HarmonyXVersion)" PrivateAssets="all" ExcludeAssets="runtime" />
     <!-- Lets net472 projects build on machines without the .NET Framework targeting pack (for example Linux CI). -->
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+<!--#if (publicize) -->
+    <!-- Publicizes the game assembly marked Publicize="true" below; has no effect without a resolved ManagedDir. -->
+    <PackageReference Include="BepInEx.AssemblyPublicizer.MSBuild" Version="0.4.3" PrivateAssets="all" />
+<!--#endif -->
   </ItemGroup>
 
   <!-- Accept ManagedDir with or without a trailing slash, and with mixed separators (TreatAsLocalProperty on <Project> lets this override -p:ManagedDir). -->
@@ -55,7 +59,13 @@
 
   <!-- The game's own DLLs, referenced in place (Private=false: never copied to your output). Runtime and BCL assemblies are skipped. -->
   <ItemGroup Condition="Exists('$(ManagedDir)')">
+<!--#if (publicize) -->
+    <!-- Assembly-CSharp is referenced separately below so BepInEx.AssemblyPublicizer can make its internal members accessible. -->
+    <LocalReferences Include="$(ManagedDir)*.dll" Exclude="$(ManagedDir)Assembly-CSharp.dll;$(ManagedDir)Mono*.dll;$(ManagedDir)netstandard.dll;$(ManagedDir)System*.dll;$(ManagedDir)mscorlib.dll" />
+    <Reference Include="$(ManagedDir)Assembly-CSharp.dll" Private="false" Publicize="true" />
+<!--#else -->
     <LocalReferences Include="$(ManagedDir)*.dll" Exclude="$(ManagedDir)Mono*.dll;$(ManagedDir)netstandard.dll;$(ManagedDir)System*.dll;$(ManagedDir)mscorlib.dll" />
+<!--#endif -->
     <Reference Include="@(LocalReferences)" Private="false" />
   </ItemGroup>
 

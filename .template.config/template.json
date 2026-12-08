@@ -44,6 +44,12 @@
       "defaultValue": "A short description of your mod.",
       "description": "One-line mod description shown in the MQDFramework overlay.",
       "replaces": "A short description of your mod."
+    },
+    "publicize": {
+      "type": "parameter",
+      "datatype": "bool",
+      "defaultValue": "false",
+      "description": "Publicize Assembly-CSharp so internal game members can be used (needs GameDir)."
     }
   }
 }
