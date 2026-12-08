@@ -8,11 +8,26 @@ module and can check the game build. It compiles with no game files.
 
 ## Quick start
 
+**1. Install the template (once).** `dotnet new` cannot install straight from a Git URL, so clone the repo and
+install the folder:
+
 ```powershell
-dotnet new install C:\path\to\MQD-template
+git clone https://github.com/OneAutumnMango/MQD-template.git
+dotnet new install .\MQD-template
+```
+
+Keep the clone where it is: `dotnet new` reads the template from that folder. To update later, `git pull` and run
+the install command again.
+
+**2. Create a mod.** Run this in the folder where you keep your projects:
+
+```powershell
 dotnet new mqd-mod --name CoolMod --guid com.yourname.coolmod --modDescription "Adds cool things to the game."
 cd CoolMod
+dotnet build
 ```
+
+The first build downloads the framework DLLs (see [Framework DLLs](#framework-dlls)), so it needs internet once.
 
 | Parameter | Default | Replaces |
 | --- | --- | --- |
@@ -20,19 +35,20 @@ cd CoolMod
 | `--guid` | `com.author.mymod` | the plugin GUID in `Plugin.cs` |
 | `--modDescription` | `A short description of your mod.` | the overlay description in `Plugin.cs` |
 
-Uninstall with `dotnet new uninstall C:\path\to\MQD-template`.
+Uninstall with `dotnet new uninstall` followed by the path of the clone.
 
-## Get the framework DLLs
+## Framework DLLs
 
-The mod compiles against `MQDFramework.dll` and `MQDFramework.Core.dll`, read from `libs/` (gitignored, never
-committed). Download them from the [MQDFramework releases](https://github.com/OneAutumnMango/MQDFramework/releases):
+The mod compiles against `MQDFramework.dll` and `MQDFramework.Core.dll`. The first build downloads them from the
+[MQDFramework release](https://github.com/OneAutumnMango/MQDFramework/releases) into `libs/<version>/`
+(gitignored, never committed), along with their XML docs for IntelliSense. Nothing to install by hand.
 
-```powershell
-gh release download 0.1.1 --repo OneAutumnMango/MQDFramework --pattern "MQDFramework*.dll" --dir libs
-```
-
-The plugin declares `[BepInDependency("com.mqdframework.core", "0.1.1")]`: BepInEx refuses to load the mod when
-an older framework is installed. Raise that version when the mod needs newer framework features.
+- **Change the version:** edit `MQDFrameworkVersion` in `CoolMod/CoolMod.csproj`; the next build fetches that
+  release into its own folder. Raise the `[BepInDependency("com.mqdframework.core", "0.1.1")]` version in
+  `Plugin.cs` to match when you need newer framework features: BepInEx refuses to load the mod when an older
+  framework is installed.
+- **Use your own build of the framework:** set `MQDLibsDir` to a folder holding both DLLs, for example
+  `dotnet build -p:MQDLibsDir=C:\src\MQDFramework\artifacts\`. Nothing is downloaded when the files are there.
 
 ## Build
 
@@ -106,7 +122,6 @@ MQD-template/
 ├── .template.config/template.json   template metadata and parameters
 ├── MyMod.sln                        renamed to <Name>.sln
 ├── nuget.config                     nuget.org and the BepInEx feed
-├── libs/                            put the framework DLLs here (gitignored)
 ├── scripts/package.sh               zip for Nexus Mods
 └── MyMod/                           renamed to <Name>/
     ├── MyMod.csproj                 net472, references, deploy targets

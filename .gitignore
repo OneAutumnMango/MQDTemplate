@@ -16,7 +16,8 @@ packages/
 *.user
 *.suo
 
-## Framework DLLs and other binaries (fetched into libs/, never committed)
+## Framework DLLs (downloaded into libs/ by the build) and other binaries
+libs/
 *.dll
 *.pdb
 *.exe

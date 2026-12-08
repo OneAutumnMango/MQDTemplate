@@ -14,6 +14,15 @@
     <BepInExVersion>5.4.21</BepInExVersion>
     <HarmonyXVersion>2.7.0</HarmonyXVersion>
 
+    <!--
+      MQDFramework release to build against. The build downloads its DLLs from the GitHub release into
+      libs/<version>/ on first use; change this number to move to a newer framework (and raise the
+      [BepInDependency] version in Plugin.cs to match). To use your own copy of the DLLs instead, point
+      MQDLibsDir at a folder that already holds them (for example in MyMod.csproj.user).
+    -->
+    <MQDFrameworkVersion>0.1.1</MQDFrameworkVersion>
+    <MQDLibsDir Condition="'$(MQDLibsDir)' == ''">$(MSBuildThisFileDirectory)..\libs\$(MQDFrameworkVersion)\</MQDLibsDir>
+
     <LangVersion>latest</LangVersion>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <NoWarn>$(NoWarn);1591</NoWarn>
@@ -39,19 +48,32 @@
 
   <ItemGroup>
     <!--
-      MQDFramework, referenced from libs/ (see the README: "Get the framework DLLs").
+      MQDFramework, referenced from libs/<version>/ (fetched by the FetchMQDFramework target below).
       Private=false: do not copy these into your mod's output. BepInEx loads them from
       BepInEx/plugins/MQDFramework/ at runtime; a second copy causes assembly conflicts.
     -->
     <Reference Include="MQDFramework">
-      <HintPath>..\libs\MQDFramework.dll</HintPath>
+      <HintPath>$(MQDLibsDir)MQDFramework.dll</HintPath>
       <Private>false</Private>
     </Reference>
     <Reference Include="MQDFramework.Core">
-      <HintPath>..\libs\MQDFramework.Core.dll</HintPath>
+      <HintPath>$(MQDLibsDir)MQDFramework.Core.dll</HintPath>
       <Private>false</Private>
     </Reference>
   </ItemGroup>
+
+  <!-- Downloads the framework DLLs (and their XML docs, for IntelliSense) once, when libs/<version>/ is missing them. -->
+  <Target Name="FetchMQDFramework" BeforeTargets="ResolveAssemblyReferences" Condition="!Exists('$(MQDLibsDir)MQDFramework.dll') Or !Exists('$(MQDLibsDir)MQDFramework.Core.dll')">
+    <PropertyGroup>
+      <MQDReleaseUrl>https://github.com/OneAutumnMango/MQDFramework/releases/download/$(MQDFrameworkVersion)</MQDReleaseUrl>
+    </PropertyGroup>
+    <MakeDir Directories="$(MQDLibsDir)" />
+    <Message Importance="high" Text="[$(AssemblyName)] Downloading MQDFramework $(MQDFrameworkVersion) into $(MQDLibsDir)" />
+    <DownloadFile SourceUrl="$(MQDReleaseUrl)/MQDFramework.dll" DestinationFolder="$(MQDLibsDir)" Retries="3" />
+    <DownloadFile SourceUrl="$(MQDReleaseUrl)/MQDFramework.Core.dll" DestinationFolder="$(MQDLibsDir)" Retries="3" />
+    <DownloadFile SourceUrl="$(MQDReleaseUrl)/MQDFramework.xml" DestinationFolder="$(MQDLibsDir)" Retries="3" ContinueOnError="true" />
+    <DownloadFile SourceUrl="$(MQDReleaseUrl)/MQDFramework.Core.xml" DestinationFolder="$(MQDLibsDir)" Retries="3" ContinueOnError="true" />
+  </Target>
 
   <!-- Hot reload deploy: ScriptEngine fails to load a DLL that has no .pdb next to it, so both files are copied. -->
   <Target Name="DeployToScripts" AfterTargets="Build" Condition="'$(ScriptsDeployDir)' != '' And Exists('$(ScriptsDeployDir)')">

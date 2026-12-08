@@ -20,9 +20,7 @@
         ".git/**",
         ".template.config/**",
         "README.md",
-        "libs/*.dll",
-        "libs/*.pdb",
-        "libs/*.xml",
+        "libs/**",
         "dist/**"
       ]
     }
