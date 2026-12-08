@@ -25,9 +25,7 @@ namespace MyMod.Patches
         /// <summary>Creates the module.</summary>
         /// <param name="log">Log for lifecycle messages.</param>
         public ExampleModule(ILog log)
-            : base(log)
-        {
-        }
+            : base(log) { }
 
         /// <inheritdoc />
         public override string ModuleName => Name;
@@ -63,8 +61,6 @@ namespace MyMod.Patches
     // before any game assembly is available.
     internal static class ExampleTarget
     {
-        internal static void ExampleMethod()
-        {
-        }
+        internal static void ExampleMethod() { }
     }
 }

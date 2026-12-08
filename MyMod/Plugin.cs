@@ -5,10 +5,12 @@ using MQDFramework;
 using MQDFramework.Helpers;
 using MQDFramework.Reload;
 using MQDFramework.UI;
-using MyMod.Patches;
 
 namespace MyMod
 {
+    // Inside the namespace so the formatter's using-sort does not depend on the mod's name.
+    using MyMod.Patches;
+
     /// <summary>
     /// BepInEx plugin entry point for MyMod. It derives from <see cref="ReloadableMod"/>, so BepInEx
     /// ScriptEngine can reload it while the game runs: everything created through the base class
@@ -41,7 +43,7 @@ namespace MyMod
         private const string ExpectedGameVersion = "";
 
         /// <summary>The mod's log source; set in <c>Awake</c> and cleared on cleanup.</summary>
-        internal static ManualLogSource Log { get; private set; }
+        internal static ManualLogSource? Log { get; private set; }
 
         private void Awake()
         {
