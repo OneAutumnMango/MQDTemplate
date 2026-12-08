@@ -34,7 +34,9 @@ namespace MyMod
         /// <summary>
         /// The game build this mod was made for (the value <c>Application.version</c> has in that build).
         /// Leave empty until the game's version string is known; a non-empty value makes the mod log a
-        /// warning on a different build.
+        /// warning on a different build. Copy the value from the <c>Game version &lt;x&gt;</c> line in
+        /// <c>BepInEx/LogOutput.log</c>: it can differ from the version the game displays (for example a game
+        /// can log 1.0.0.42 while its menu shows 2.4.7).
         /// </summary>
         private const string ExpectedGameVersion = "";
 

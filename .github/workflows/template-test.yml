@@ -1,0 +1,50 @@
+name: Template test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  scaffold:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 9.0.x
+
+      - name: Install the template
+        run: dotnet new install .
+
+      - name: Scaffold a mod
+        run: dotnet new mqd-mod --name Cool_Mod2 --guid com.test.coolmod2 --modDescription "Test mod." -o "$RUNNER_TEMP/scaffold"
+
+      - name: Check the scaffold
+        run: bash scripts/check-template.sh "$RUNNER_TEMP/scaffold" Cool_Mod2 com.test.coolmod2 "Test mod."
+
+      - name: Build the scaffold
+        working-directory: ${{ runner.temp }}/scaffold
+        run: dotnet build Cool_Mod2.sln -c Release
+
+      - name: Package the scaffold
+        working-directory: ${{ runner.temp }}/scaffold
+        run: bash scripts/package.sh "$(bash scripts/plugin-version.sh)" dist
+
+      - name: Check the zip layout
+        working-directory: ${{ runner.temp }}/scaffold
+        run: |
+          if [ "$RUNNER_OS" = "Windows" ]; then py=python; else py=python3; fi
+          "$py" -m zipfile -l dist/Cool_Mod2-*-BepInEx.zip | grep -F "BepInEx/plugins/Cool_Mod2/Cool_Mod2.dll"

@@ -21,7 +21,10 @@
         ".template.config/**",
         "README.md",
         "libs/**",
-        "dist/**"
+        "dist/**",
+        ".github/modernize/**",
+        ".github/workflows/template-test.yml",
+        "scripts/check-template.sh"
       ]
     }
   ],
