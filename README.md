@@ -1,223 +1,119 @@
-# MQDAPI Mod Template
+# MQDFramework Mod Template
 
-A `dotnet new` template for creating [BepInEx 5](https://github.com/BepInEx/BepInEx) mods
-for MQD using the [MQDAPI](https://github.com/YOUR_ORG/MQDAPI) framework.
+A `dotnet new` template for hot-reloadable [BepInEx 5](https://github.com/BepInEx/BepInEx) mods built on
+[MQDFramework](https://github.com/OneAutumnMango/MQDFramework) (docs: <https://oneautumnmango.github.io/MQDFramework/>).
 
----
+A scaffolded mod derives from `ReloadableMod`, registers an overlay section, loads one example Harmony
+module and can check the game build. It compiles with no game files.
 
 ## Quick start
 
-### 1. Install the template
-
-```bash
-dotnet new install /path/to/MQD-template
+```powershell
+dotnet new install C:\path\to\MQD-template
+dotnet new mqd-mod --name CoolMod --guid com.yourname.coolmod --modDescription "Adds cool things to the game."
+cd CoolMod
 ```
 
-Once MQDAPI publishes this template to NuGet, the install will be:
+| Parameter | Default | Replaces |
+| --- | --- | --- |
+| `--name` | _(required)_ | `MyMod` everywhere: folder, solution, project, namespace, class (`MyModPlugin`), assembly and plugin name |
+| `--guid` | `com.author.mymod` | the plugin GUID in `Plugin.cs` |
+| `--modDescription` | `A short description of your mod.` | the overlay description in `Plugin.cs` |
 
-```bash
-dotnet new install MQDModding.ModTemplate
+Uninstall with `dotnet new uninstall C:\path\to\MQD-template`.
+
+## Get the framework DLLs
+
+The mod compiles against `MQDFramework.dll` and `MQDFramework.Core.dll`, read from `libs/` (gitignored, never
+committed). Download them from the [MQDFramework releases](https://github.com/OneAutumnMango/MQDFramework/releases):
+
+```powershell
+gh release download 0.1.1 --repo OneAutumnMango/MQDFramework --pattern "MQDFramework*.dll" --dir libs
 ```
 
-### 2. Scaffold a new mod
+The plugin declares `[BepInDependency("com.mqdframework.core", "0.1.1")]`: BepInEx refuses to load the mod when
+an older framework is installed. Raise that version when the mod needs newer framework features.
 
-```bash
-dotnet new mqd-mod --name CoolMod
-```
+## Build
 
-This creates a `CoolMod/` folder with all occurrences of `MyMod` replaced with `CoolMod`
-— project name, namespace, class name, assembly name, solution file, and Thunderstore
-package name.
-
-### 3. Fill in the remaining parameters (optional, can edit files directly instead)
-
-```bash
-dotnet new mqd-mod \
-  --name            CoolMod \
-  --guid            com.yourname.coolmod \
-  --modAuthor       "Your Name" \
-  --modDescription  "Adds cool items to MQD." \
-  --tsNamespace     YourThunderstoreUsername
-```
-
-| Parameter | Default | Replaces in files |
-|---|---|---|
-| `--name` | _(required)_ | `MyMod` everywhere (files, namespaces, class names) |
-| `--guid` | `com.author.mymod` | `com.author.mymod` in `Plugin.cs` |
-| `--modAuthor` | `YourName` | `"YourName"` in `Plugin.cs` |
-| `--modDescription` | `A short description of your mod.` | description string in `Plugin.cs` and `thunderstore.toml` |
-| `--tsNamespace` | `YourNamespace` | `YourNamespace` in `thunderstore.toml` |
-
----
-
-## Prerequisites
-
-| Tool | Minimum version | Download |
-|---|---|---|
-| .NET SDK | 8 | https://dotnet.microsoft.com/download |
-| BepInEx | 5 | https://github.com/BepInEx/BepInEx/releases |
-| MQDAPI.Core.dll | 0.1.0 | https://github.com/YOUR_ORG/MQDAPI/releases |
-
----
-
-## After scaffolding
-
-### 1. Place MQDAPI.Core.dll in libs/
-
-1. Download `MQDAPI.Core.dll` from the [MQDAPI releases page](https://github.com/YOUR_ORG/MQDAPI/releases).
-2. Place it here:
-
-```
-CoolMod/
-└── libs/
-    └── MQDAPI.Core.dll    ← here
-```
-
-The `libs/` folder exists in the scaffolded project (kept by `.gitkeep`) but `*.dll`
-files are gitignored, so this DLL will never be committed.
-
-### 2. Review remaining placeholders
-
-Even with all parameters set, a few items need manual attention:
-
-| Item | File | Action |
-|---|---|---|
-| `TODO_game_community` | `thunderstore.toml` | Replace with the MQD Thunderstore community slug |
-| `YOURNAME/CoolMod` | `README.md` | Replace with your actual GitHub repo URL |
-| `YOUR_ORG/MQDAPI` | `README.md` | Replace with the MQDAPI GitHub org/repo |
-| `icon.png` | project root | Replace with your real 256×256 PNG mod icon |
-
----
-
-## Building
-
-```bash
-# Debug build (local testing)
-dotnet build CoolMod.sln
-
-# Release build (required before Thunderstore packaging)
+```powershell
 dotnet build CoolMod.sln -c Release
 ```
 
-| Configuration | Output path |
-|---|---|
-| Debug | `CoolMod/bin/Debug/netstandard2.1/CoolMod.dll` |
-| Release | `CoolMod/bin/Release/netstandard2.1/CoolMod.dll` |
+Output: `CoolMod/bin/Release/net472/CoolMod.dll`. The project targets `net472` because a Unity 2018.4 game may
+ship no `netstandard.dll`. When the real game's Unity version and runtime profile are known, edit `UnityVersion`
+and `TargetFramework` in `CoolMod/CoolMod.csproj`.
 
----
+## Run in the game
 
-## Installing into the game (manual)
+Install BepInEx 5 and the framework first (see
+[Install BepInEx and the framework](https://oneautumnmango.github.io/MQDFramework/how-to/install-framework.html)).
+Then either:
 
-Copy the built DLL to your game folder:
+- **Hot reload (recommended while developing).** Set up ScriptEngine as described in
+  [Set up hot reload](https://oneautumnmango.github.io/MQDFramework/how-to/set-up-hot-reload.html) (the framework
+  DLLs must also be in `BepInEx/core`). Point the build at the game's `BepInEx/scripts` folder so every build
+  is copied there with its `.pdb`:
 
-```
-<game>/BepInEx/plugins/CoolMod/CoolMod.dll
-```
+  ```powershell
+  dotnet build -p:ScriptsDeployDir="C:\...\MQD\BepInEx\scripts"
+  ```
 
-Launch the game and check `BepInEx/LogOutput.log` for:
+- **Normal plugin install.** Copy `CoolMod.dll` to `BepInEx/plugins/CoolMod/`, or build with
+  `-p:PluginsDeployDir="C:\...\MQD\BepInEx\plugins"`.
 
-```
-[Info   :   CoolMod] CoolMod v1.0.0 ready.
-```
-
----
-
-## Auto-deploy on build (optional)
-
-`CoolMod.csproj` includes a `DeployToBepInEx` MSBuild target that copies the DLL to
-the game folder automatically after every build. Enable it by setting `GameDir`.
-
-**Option A — one-off:**
-
-```bash
-dotnet build -p:GameDir="C:\Program Files (x86)\Steam\steamapps\common\MQD"
-```
-
-**Option B — permanent, per-machine (gitignored):**
-
-Create `CoolMod/CoolMod.csproj.user` (`.user` files are gitignored):
+To keep the path out of the command line, put it in a gitignored `CoolMod/CoolMod.csproj.user` file:
 
 ```xml
-<?xml version="1.0" encoding="utf-8"?>
 <Project>
   <PropertyGroup>
-    <GameDir>C:\Program Files (x86)\Steam\steamapps\common\MQD</GameDir>
+    <ScriptsDeployDir>C:\...\MQD\BepInEx\scripts</ScriptsDeployDir>
   </PropertyGroup>
 </Project>
 ```
 
----
+The log (`BepInEx/LogOutput.log`) shows `CoolMod v1.0.0 ready.`; press F6 in the game to open the overlay and find
+the "CoolMod" section.
 
-## Publishing to Thunderstore
+## Make it yours
 
-1. Replace `icon.png` at the project root with a **256×256 PNG**.
-2. Update `CoolMod/thunderstore.toml` — set `communities`, `websiteUrl`, and version.
-3. Build in Release mode: `dotnet build CoolMod.sln -c Release`
-4. Install the [Thunderstore CLI](https://github.com/thunderstore-io/thunderstore-cli)
-   and run:
-   ```bash
-   tcli build   --config-path CoolMod/thunderstore.toml
-   tcli publish --config-path CoolMod/thunderstore.toml
-   ```
+| Item | File | Action |
+| --- | --- | --- |
+| `ExpectedGameVersion` | `Plugin.cs` | Set to the game's `Application.version` once known (empty = no check) |
+| `ExampleModule`, `ExamplePatch`, `ExampleTarget` | `Patches/ExampleModule.cs` | Replace the stub target with a real game method after decompiling the game, or delete the file and `LoadExampleModule` |
+| Overlay UI | `DrawUI` in `Plugin.cs` | Add widgets with `UIComponents` |
+| Page text | `CoolMod/README.md` | Fill in the placeholders (used for the Nexus page) |
+| Version | `PluginVersion` in `Plugin.cs` | Bump before each release |
 
----
+Keep the plugin GUID and the mod name the same between builds, and release resources in `OnBeforeCleanup`. See
+[Make a mod reload-safe](https://oneautumnmango.github.io/MQDFramework/how-to/make-a-mod-reload-safe.html).
 
-## How MQDAPI integration works
+## Package for Nexus Mods
 
-`Plugin.cs` performs three steps in `Awake()`:
-
-**1. Version guard**
-
-```csharp
-if (!MQDAPICore.SupportsVersion("0.1.0")) { ... return; }
+```bash
+dotnet build CoolMod.sln -c Release
+bash scripts/package.sh 1.0.0 dist
 ```
 
-Checks the installed `MQDAPI.Core.dll` satisfies the major/minor requirement. Exits
-`Awake()` gracefully if not — no BepInEx crash.
-
-**2. Registration**
-
-```csharp
-ModRegistry.Register(new MQDModInfo(Guid, Name, Version, Author, Description));
-```
-
-Adds your mod to the central MQDAPI registry. Any in-game UI hooked via
-`IModUIProvider` displays it automatically.
-
-**3. Load ordering**
-
-```csharp
-[BepInDependency(MQDAPIPlugin.PluginGUID, BepInDependency.DependencyFlags.HardDependency)]
-```
-
-BepInEx loads `MQDAPI.Core` before your plugin, so the registry is ready in `Awake()`.
-
----
+This writes `dist/CoolMod-1.0.0-BepInEx.zip` with the layout `BepInEx/plugins/CoolMod/CoolMod.dll` (plus a
+`LICENSE` file when the repository has one). Upload it by hand on the mod's Nexus page (Nexus has no publishing
+command-line tool) and list BepInEx 5 and MQDFramework as requirements. Make sure the zip contains no game files.
 
 ## Template structure
 
-```
+```text
 MQD-template/
-├── .gitignore
-├── .template.config/
-│   └── template.json       — dotnet new template metadata and parameter definitions
-├── README.md               — this file
-├── icon.png                — 256×256 grey placeholder (replace before publishing)
-├── nuget.config            — adds the BepInEx NuGet feed
-├── MyMod.sln               — renamed to <Name>.sln by dotnet new
-├── libs/
-│   └── .gitkeep            — empty; place MQDAPI.Core.dll here to build
-└── MyMod/                  — renamed to <Name>/ by dotnet new
-    ├── MyMod.csproj        — framework settings, DLL ref, deploy target
-    ├── Plugin.cs           — BepInEx entry point with full MQDAPI integration
-    ├── Polyfills.cs        — IsExternalInit shim (required for records on netstandard2.1)
-    ├── Patches/
-    │   └── ExamplePatch.cs — Harmony prefix/postfix example (replace with real game targets)
-    ├── README.md           — Thunderstore listing README
-    └── thunderstore.toml   — Thunderstore publish configuration
+├── .template.config/template.json   template metadata and parameters
+├── MyMod.sln                        renamed to <Name>.sln
+├── nuget.config                     nuget.org and the BepInEx feed
+├── libs/                            put the framework DLLs here (gitignored)
+├── scripts/package.sh               zip for Nexus Mods
+└── MyMod/                           renamed to <Name>/
+    ├── MyMod.csproj                 net472, references, deploy targets
+    ├── Plugin.cs                    ReloadableMod entry point
+    ├── Patches/ExampleModule.cs     example HarmonyModule and patch
+    └── README.md                    mod page text
 ```
-
----
 
 ## License
 

@@ -1,41 +1,27 @@
 # MyMod
 
-> PLACEHOLDER: Replace this line with a one-sentence description of your mod.
-
----
+> PLACEHOLDER: replace this line with a one-sentence description of your mod.
 
 ## Requirements
 
 - [BepInEx 5](https://github.com/BepInEx/BepInEx/releases)
-- [MQDAPI.Core](https://github.com/YOUR_ORG/MQDAPI/releases) v0.1.0 or later
-
----
+- [MQDFramework](https://github.com/OneAutumnMango/MQDFramework/releases) 0.1.1 or later
+- Optional, for hot reload while developing: [BepInEx ScriptEngine](https://github.com/BepInEx/BepInEx.Debug)
 
 ## Installation
 
-1. Install [BepInEx 5](https://github.com/BepInEx/BepInEx/releases) into your MQD game
-   folder if you have not already done so.
-2. Install MQDAPI.Core: drop `MQDAPI.Core.dll` into
-   `<game>/BepInEx/plugins/MQDAPI.Core/MQDAPI.Core.dll`.
-3. Drop `MyMod.dll` into `<game>/BepInEx/plugins/MyMod/MyMod.dll`.
-4. Launch the game. Open `BepInEx/LogOutput.log` and confirm you see:
-   ```
-   [Info   :   MyMod] MyMod v1.0.0 ready.
-   ```
-
----
+1. Install BepInEx 5 into the game folder.
+2. Install MQDFramework: extract its zip into the game folder (it contains `BepInEx/plugins/MQDFramework/`).
+3. Extract this mod's zip into the game folder (it contains `BepInEx/plugins/MyMod/MyMod.dll`).
+4. Start the game. `BepInEx/LogOutput.log` shows `MyMod v1.0.0 ready.`; press F6 to open the overlay.
 
 ## Features
 
 <!-- PLACEHOLDER: describe what your mod does. -->
 
----
-
 ## Configuration
 
 <!-- PLACEHOLDER: document any BepInEx config options, or remove this section. -->
-
----
 
 ## Changelog
 
@@ -43,13 +29,9 @@
 
 - Initial release.
 
----
-
 ## Source
 
-<!-- PLACEHOLDER: link to your GitHub repository. -->
-
----
+<!-- PLACEHOLDER: link to the GitHub repository. -->
 
 ## License
 

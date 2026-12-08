@@ -2,10 +2,10 @@
   "$schema": "http://json.schemastore.org/template",
   "author": "MQDModding",
   "classifications": ["BepInEx", "Game Mod", "MQD"],
-  "identity": "MQDModding.ModTemplate",
-  "name": "MQDAPI Mod",
+  "identity": "MQDModding.MQDFrameworkModTemplate",
+  "name": "MQDFramework Mod",
   "shortName": "mqd-mod",
-  "description": "A BepInEx 5 mod template for MQD using the MQDAPI framework.",
+  "description": "A hot-reloadable BepInEx 5 mod template for the MQDFramework modding framework.",
   "tags": {
     "language": "C#",
     "type": "project"
@@ -17,8 +17,13 @@
       "exclude": [
         "**/obj/**",
         "**/bin/**",
+        ".git/**",
         ".template.config/**",
-        "libs/*.dll"
+        "README.md",
+        "libs/*.dll",
+        "libs/*.pdb",
+        "libs/*.xml",
+        "dist/**"
       ]
     }
   ],
@@ -27,29 +32,15 @@
       "type": "parameter",
       "datatype": "string",
       "defaultValue": "com.author.mymod",
-      "description": "BepInEx plugin GUID — must be globally unique (reverse-domain format, e.g. com.yourname.modname)",
+      "description": "BepInEx plugin GUID. Must be globally unique (reverse-domain format, for example com.yourname.modname).",
       "replaces": "com.author.mymod"
-    },
-    "modAuthor": {
-      "type": "parameter",
-      "datatype": "string",
-      "defaultValue": "YourName",
-      "description": "Mod author name shown in the MQDAPI mod list",
-      "replaces": "YourName"
     },
     "modDescription": {
       "type": "parameter",
       "datatype": "string",
       "defaultValue": "A short description of your mod.",
-      "description": "One-line mod description shown in the MQDAPI mod list and Thunderstore",
+      "description": "One-line mod description shown in the MQDFramework overlay.",
       "replaces": "A short description of your mod."
-    },
-    "tsNamespace": {
-      "type": "parameter",
-      "datatype": "string",
-      "defaultValue": "YourNamespace",
-      "description": "Thunderstore namespace — your Thunderstore username or team name",
-      "replaces": "YourNamespace"
     }
   }
 }
