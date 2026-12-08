@@ -1,0 +1,33 @@
+﻿## Build output
+[Oo]bj/
+[Bb]in/
+out/
+dist/
+
+## NuGet
+*.nupkg
+*.snupkg
+.nuget/
+packages/
+
+## IDEs
+.vs/
+.idea/
+*.user
+Config.Build.user.props
+*.suo
+
+## Framework DLLs (downloaded into libs/ by the build) and other binaries
+libs/
+*.dll
+*.pdb
+*.exe
+*.cache
+
+## OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+## Logs
+*.log

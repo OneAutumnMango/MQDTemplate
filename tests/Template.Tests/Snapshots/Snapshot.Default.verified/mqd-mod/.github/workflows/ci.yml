@@ -1,0 +1,58 @@
+﻿name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    # To build on Windows instead, change this to windows-latest (all run steps use bash, see defaults above).
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 9.0.x
+          cache: true
+          cache-dependency-path: DefaultTest/DefaultTest.csproj
+
+      # The framework DLLs are downloaded into libs/<version>/ by the build. The version lives in the csproj,
+      # so bumping MQDFrameworkVersion changes the key and fetches the new release.
+      - uses: actions/cache@v4
+        with:
+          path: libs
+          key: mqd-libs-${{ hashFiles('DefaultTest/DefaultTest.csproj') }}
+
+      - name: Build
+        run: dotnet build DefaultTest.sln -c Release
+
+      - name: Read plugin version
+        id: version
+        run: echo "value=$(bash scripts/plugin-version.sh)" >> "$GITHUB_OUTPUT"
+
+      - name: Package
+        env:
+          VERSION: ${{ steps.version.outputs.value }}
+        run: bash scripts/package.sh "$VERSION" dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: package
+          path: dist/*.zip
+          if-no-files-found: error
+          retention-days: 14
