@@ -12,8 +12,8 @@ module and can check the game build. It compiles with no game files.
 install the folder:
 
 ```powershell
-git clone https://github.com/OneAutumnMango/MQD-template.git
-dotnet new install .\MQD-template
+git clone https://github.com/OneAutumnMango/MQDTemplate.git
+dotnet new install .\MQDTemplate
 ```
 
 Keep the clone where it is: `dotnet new` reads the template from that folder. To update later, `git pull` and run
@@ -118,7 +118,7 @@ command-line tool) and list BepInEx 5 and MQDFramework as requirements. Make sur
 ## Template structure
 
 ```text
-MQD-template/
+MQDTemplate/
 ├── .template.config/template.json   template metadata and parameters
 ├── MyMod.sln                        renamed to <Name>.sln
 ├── nuget.config                     nuget.org and the BepInEx feed
