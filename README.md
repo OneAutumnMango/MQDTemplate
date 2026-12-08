@@ -116,7 +116,7 @@ Keep the plugin GUID and the mod name the same between builds, and release resou
 ## Continuous integration
 
 The scaffold includes two GitHub Actions workflows in `.github/workflows/`. They use only the default
-`GITHUB_TOKEN`; no secrets are needed. These workflows have been exercised locally step by step but not yet on GitHub.
+`GITHUB_TOKEN`; no secrets are needed. On GitHub, `ci.yml` and `template-test.yml` have passed in this repository (2026-12-08); `release.yml` has not yet run on a real tag.
 
 - **`ci.yml`** runs on every push to `main` or `master`, every pull request and on demand. It builds the solution in Release,
   packages it with `scripts/package.sh` and uploads the zip as the `package` workflow artifact.
