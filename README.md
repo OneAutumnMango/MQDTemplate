@@ -12,10 +12,32 @@ tag, publishes a ready-to-upload zip as a GitHub release.
 
 ## Quick start
 
-Prerequisites: the [.NET SDK](https://dotnet.microsoft.com/download) (9.0 or later), Git, and internet access
-(the first build restores the framework from NuGet).
+Prerequisites: the [.NET SDK](https://dotnet.microsoft.com/download) (9.0 or later) and internet access (the template
+and, on the first build, the framework come from NuGet). Git is needed only to install the template from a clone.
 
-**1. Install the template (once).** `dotnet new` cannot install straight from a Git URL, so clone the template
+**1. Install the template (once).** Install it from NuGet, where it is published as `MQDModding.MQDTemplate`:
+
+```powershell
+dotnet new install MQDModding.MQDTemplate
+```
+
+To install a specific version, add it after `::` (a prerelease version, such as `1.0.0-rc1`, must be named this way):
+
+```powershell
+dotnet new install MQDModding.MQDTemplate::<version>
+```
+
+To update later, run the first command again. Uninstall with:
+
+```powershell
+dotnet new uninstall MQDModding.MQDTemplate
+```
+
+The package is published by `publish.yml` when a version tag is pushed (see [Releasing the template](#releasing-the-template)).
+It has not been published yet and the workflow has not run on GitHub, so until the first version is on nuget.org the
+command reports that the package was not found; use the clone below instead.
+
+**Fallback: install from a clone.** `dotnet new` cannot install straight from a Git URL, so clone the template
 repository and install the folder:
 
 ```powershell
@@ -26,10 +48,11 @@ dotnet new install .\MQDTemplate
 Keep the clone where it is: `dotnet new` reads the template from that folder. To update later, `git pull` and run
 the install command again. Uninstall with `dotnet new uninstall` followed by the path of the clone.
 
-If `dotnet new mqd-mod` reports that installed templates are conflicting, another template with the same short name
-(for example an older one) is installed. Run `dotnet new list mqd-mod` to see which, then
-`dotnet new uninstall <path of that template>` to remove it. `dotnet new` cannot pick between two templates that share
-a short name.
+Only one installed template may use the short name `mqd-mod`. If `dotnet new mqd-mod` reports that installed templates
+are conflicting (exit code 103), another template with the same short name (for example the package and a clone, or an
+older copy) is installed. Run `dotnet new list mqd-mod`: it must show one row. If it shows two, uninstall the one you do
+not want (`dotnet new uninstall <path of that template>` for a folder, or the package ID for the package).
+`dotnet new` cannot pick between two templates that share a short name.
 
 **2. Create a mod.** Run this in the folder where you keep your projects:
 
@@ -219,18 +242,94 @@ Change the version in three places, all to the same number:
    load the mod when an older framework is installed.
 3. The `MQDFramework ... or later` requirement line in `CoolMod/README.md`.
 
+## Releasing the template
+
+This section is for the maintainers of this repository. The template is published to nuget.org as the package
+`MQDModding.MQDTemplate` (package type Template). Its version is the git tag (MinVer), independent of the framework
+version. Nothing has been published yet and `publish.yml` has not run on GitHub: it was written and rehearsed locally.
+The commands in [Quick start](#quick-start) work once the first version is on nuget.org. The first tag is chosen at
+release time.
+
+**Release steps.** Release the framework first, then:
+
+1. Bump the framework pin to the new framework version, in the same three places as in
+   [Update the framework version](#update-the-framework-version), but in this repository: `MQDFrameworkVersion` in
+   `MyMod/MyMod.csproj`, the `[BepInDependency]` version in `MyMod/Plugin.cs` and the requirement line in
+   `MyMod/README.md`. Update the snapshots under `tests/Template.Tests/Snapshots` (see
+   [Contribute to this template](#contribute-to-this-template)) and run `dotnet test tests/Template.Tests -c Release`.
+2. Commit and push to `main`.
+3. Tag the commit with the package version, exactly `X.Y.Z` with no `v` prefix, and push the tag:
+
+   ```powershell
+   git tag 0.1.0
+   git push origin 0.1.0
+   ```
+
+   MinVer uses the tag as the package version. A tag such as `1.0.0-rc1` would publish as a prerelease. A tag that is
+   not `X.Y.Z` fails the version check before anything is pushed.
+
+**What `publish.yml` does.** It runs on a pushed tag matching `?*.?*.?*`, and on manual runs (`workflow_dispatch`).
+
+- Job `test` calls `template-test.yml`: the snapshot tests, the scaffold checks and the package check (its `package`
+  job uploads the artifact `template-package-ci`).
+- Job `pack` packs `pack/MQDModding.MQDTemplate.csproj`, runs `scripts/check-template-package.sh <nupkg> [<expected-version>]`
+  (on a tag it also checks that the package version equals the tag), uploads the package as the artifact
+  `template-package` and decides whether to push. It has `contents: read` only.
+- Job `push` runs only for a tag, when `NUGET_USER` is set, and runs in the `nuget` environment. It downloads the
+  `template-package` artifact, logs in with `NuGet/login@v1` (trusted publishing, an OIDC token exchanged for a
+  one-hour temporary key) and runs `dotnet nuget push --skip-duplicate`. It checks out no code and runs no repository
+  script. It is the only job with `id-token: write`.
+- A manual run tests, packs and checks only and never pushes. If `NUGET_USER` is not set, a tag run still tests, packs
+  and checks, prints a warning and does not push.
+- If only the `push` job fails, re-run that job: `--skip-duplicate` makes a re-run safe.
+
+**One-time setup for the first push.** There is no API key to create or store: the login action returns a temporary key
+for each run (the push step reads it from the login step's output, named `NUGET_API_KEY`).
+
+1. On nuget.org, add a trusted publishing policy for the package: owner `OneAutumnMango`, repository `MQDTemplate`,
+   workflow file `publish.yml`, environment `nuget`. The policy belongs to a nuget.org account that owns, or will own,
+   the package ID `MQDModding.MQDTemplate`.
+2. Add the repository secret `NUGET_USER`: the nuget.org profile name that owns the policy (not the email address).
+   It must be a repository secret, not a secret of the `nuget` environment. The `pack` job has no environment, so an
+   environment-only secret looks unset to it and nothing is pushed (only a warning is printed).
+3. Create the GitHub environment `nuget` (repository settings, Environments). GitHub creates an unprotected
+   environment the first time a workflow names it, so create it first and protect it:
+   - A deployment rule that limits the environment to tags matching `*.*.*` stops runs on a branch ref (a manual run,
+     or a workflow edited on a branch) from using the environment and its OIDC login. It does not stop someone with
+     write access from pushing a matching tag.
+   - A required reviewer on the environment is what gates tag runs. It is recommended.
+
+The framework repository uses the same setup with the repository `MQDFramework` and the workflow file `release.yml`;
+see [Release a new version](https://oneautumnmango.github.io/MQDFramework/how-to/release.html). Installing the
+published template is covered in
+[Install the template from NuGet](https://oneautumnmango.github.io/MQDFramework/how-to/install-the-template-from-nuget.html).
+
+To check the package locally, run in Git Bash from the root of this repository (it needs Python 3):
+
+```bash
+dotnet pack pack/MQDModding.MQDTemplate.csproj -c Release -o nupkg
+bash scripts/check-template-package.sh nupkg/MQDModding.MQDTemplate.*.nupkg
+```
+
+The check scaffolds a mod from the package with `--debug:custom-hive`, so the template installed on your machine is not
+touched.
+
 ## Template structure
 
 ```text
 MQDTemplate/
 ├── .template.config/template.json   template metadata, parameters and flags
-├── .gitattributes                   forces LF line endings for *.sh and *.template files
-├── .gitignore                       build output, libs/ (optional loose DLLs), dist/, Config.Build.user.props (copied into every scaffold)
+├── .gitattributes                   forces LF line endings for *.sh, *.template and LICENSE
+├── .gitignore                       build output, libs/ (optional loose DLLs), dist/, *.nupkg, Config.Build.user.props (copied into every scaffold)
 ├── .config/dotnet-tools.json        pins CSharpier 1.3.0
 ├── .github/workflows/
 │   ├── ci.yml                       format check, build and package (in every scaffolded mod)
 │   ├── release.yml                  tag check, CI, GitHub release (in every scaffolded mod)
-│   └── template-test.yml            snapshot tests and scaffold checks (this repository only, not scaffolded)
+│   ├── template-test.yml            snapshot tests, scaffold checks and the package check (this repository only, not scaffolded)
+│   └── publish.yml                  tests, pack and push of the NuGet package (this repository only, not scaffolded)
+├── LICENSE                          MIT; packed at the root of the NuGet package, not copied into a scaffold
+├── pack/
+│   └── MQDModding.MQDTemplate.csproj  the NuGet package project: package type Template, version from MinVer (this repository only, not scaffolded)
 ├── global.json                      pins the .NET SDK (9, roll forward to a later major)
 ├── Directory.Build.props            imports Config.Build.user.props, finds the game's Managed folder
 ├── Config.Build.user.props.template copy to Config.Build.user.props: GameDir, ScriptsDeployDir, PluginsDeployDir
@@ -242,6 +341,7 @@ MQDTemplate/
 │   ├── plugin-version.sh            prints PluginVersion
 │   ├── check-tag-version.sh         fails when a tag differs from PluginVersion
 │   ├── check-template.sh            framework version and tag checks on a scaffold (this repository only, not scaffolded)
+│   ├── check-template-package.sh    checks the packed NuGet package: metadata, contents, install and scaffold (this repository only, not scaffolded)
 │   └── check-game-refs.sh           GameDir and ManagedDir build checks on a scaffold (this repository only, not scaffolded)
 ├── tests/                           this repository only, not scaffolded
 │   ├── .gitattributes               forces LF line endings for the snapshots
@@ -281,7 +381,8 @@ installs the template from the checkout, scaffolds a mod with a non-default name
 accepts the plugin version and rejects a `v`-prefixed tag), the CSharpier check, a Release build,
 `scripts/check-game-refs.sh` (the GameDir and ManagedDir handling and its warnings), packaging, and a check that the zip
 contains `BepInEx/plugins/Cool_Mod2/Cool_Mod2.dll`. It then scaffolds a second mod with `--no-tutorial --library` and
-checks its formatting and Release build.
+checks its formatting and Release build. A third job, `package`, packs `pack/MQDModding.MQDTemplate.csproj`, runs
+`scripts/check-template-package.sh` on the package and uploads it as the `template-package-ci` artifact.
 
 To run the scaffold checks locally, run this in Git Bash (or any bash on Linux or macOS) from a clone of this
 repository. The scaffold folder must not exist yet; forward slashes keep the paths valid for both `dotnet` and `bash`:
