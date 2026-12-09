@@ -31,6 +31,12 @@ jobs:
           cache: true
           cache-dependency-path: MyMod/MyMod.csproj
 
+      - name: Restore tools
+        run: dotnet tool restore
+
+      - name: Check formatting
+        run: dotnet csharpier check .
+
       # The framework DLLs are downloaded into libs/<version>/ by the build. The version lives in the csproj,
       # so bumping MQDFrameworkVersion changes the key and fetches the new release.
       - uses: actions/cache@v4
