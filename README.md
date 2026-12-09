@@ -42,6 +42,12 @@ dotnet new mqd-mod --name CoolMod --guid com.yourname.coolmod --modDescription "
 | `--name` | _(required)_ | `MyMod` everywhere: folder, solution, project, namespace, class (`MyModPlugin`), assembly and plugin name. It must be a valid C# identifier (letters, digits, underscores, not starting with a digit): `3dMod` or `Cool-Mod` scaffold a project that does not build |
 | `--guid` | `com.author.mymod` | the plugin GUID in `Plugin.cs` |
 | `--modDescription` | `A short description of your mod.` | the overlay description in `Plugin.cs` |
+| `--no-tutorial` | `false` | when given, leaves the explanatory comments out of the generated project files and example code (XML doc comments are kept) |
+| `--library` | `false` | when given, adds NuGet package metadata to the mod project so it can be packed as a library (`IsPackable`, `PackageId`, licence and README; fill in `Authors`, `Description` and `RepositoryUrl`). The build does not pack or publish anything |
+| `--publicize` | `false` | when given, publicizes `Assembly-CSharp` so internal game members can be used. It takes effect only when a game folder resolves, see [Reference the real game](#reference-the-real-game) |
+
+The three flags are switches: add them to the command to turn them on, for example
+`dotnet new mqd-mod --name CoolMod --guid com.yourname.coolmod --modDescription "Adds cool things." --no-tutorial --library`.
 
 **3. Build it.**
 
@@ -64,30 +70,57 @@ For a guided walk through the whole loop with this template, follow the
 Deploy folders are specific to this template. Point the build at the game, and every build is copied there:
 
 - **Hot reload (recommended while developing).** Copies `CoolMod.dll` and its `.pdb` into the game's
-  `BepInEx\scripts` folder, where ScriptEngine reloads it:
+  `BepInEx\scripts` folder, where ScriptEngine reloads it (`ScriptsDeployDir`).
+- **Normal plugin install.** Copies `CoolMod.dll` to `BepInEx\plugins\CoolMod\` (`PluginsDeployDir`).
 
-  ```powershell
-  dotnet build -p:ScriptsDeployDir="C:\...\MQD\BepInEx\scripts"
-  ```
+Each copy happens only when its folder exists. To set the folders once per machine, copy
+`Config.Build.user.props.template` in the root of your mod to `Config.Build.user.props` (the copy is gitignored)
+and edit the paths:
 
-- **Normal plugin install.** Copies `CoolMod.dll` to `BepInEx\plugins\CoolMod\`:
-
-  ```powershell
-  dotnet build -p:PluginsDeployDir="C:\...\MQD\BepInEx\plugins"
-  ```
-
-To keep the path out of the command line, put it in a gitignored `CoolMod/CoolMod.csproj.user` file:
+```powershell
+Copy-Item Config.Build.user.props.template Config.Build.user.props
+```
 
 ```xml
 <Project>
   <PropertyGroup>
+    <GameDir>C:\...\MQD</GameDir>
     <ScriptsDeployDir>C:\...\MQD\BepInEx\scripts</ScriptsDeployDir>
+    <PluginsDeployDir>C:\...\MQD\BepInEx\plugins</PluginsDeployDir>
   </PropertyGroup>
 </Project>
 ```
 
+All properties are optional (`GameDir` is explained in [Reference the real game](#reference-the-real-game);
+`ManagedDir` can be added there as well). You can also pass any of them for a single build:
+
+```powershell
+dotnet build -p:ScriptsDeployDir="C:\...\MQD\BepInEx\scripts"
+dotnet build -p:PluginsDeployDir="C:\...\MQD\BepInEx\plugins"
+```
+
 The log (`BepInEx\LogOutput.log`) shows `CoolMod v1.0.0 ready.`; press F6 in the game to open the overlay and find
 the "CoolMod" section.
+
+## Reference the real game
+
+By default the mod compiles against the `UnityEngine.Modules` stub package, which needs no game files. To compile
+against the game's own DLLs (for example to call game code after decompiling it), set `GameDir` to the game's install
+folder, in `Config.Build.user.props` or with `-p:GameDir="C:\...\MQD"`:
+
+- When `ManagedDir` exists, the build references the DLLs in it in place with `Private=false`, so they are never
+  copied to your output or into the release zip, and the stubs are dropped. Runtime and framework assemblies
+  (`Mono*`, `System*`, `mscorlib`, `netstandard`) are skipped.
+- `ManagedDir` defaults to the `*_Data\Managed` folder under `GameDir`, found when there is exactly one `*_Data` folder.
+  Set `ManagedDir` yourself (with or without a trailing slash) to override that.
+- When no `ManagedDir` resolves, the build uses the stubs and says why with a warning. It never fails because of this:
+  - `GameDir is set but no *_Data/Managed folder was found under it; building against the UnityEngine.Modules stubs.`
+  - `GameDir contains more than one *_Data/Managed folder; set ManagedDir explicitly. Building against the UnityEngine.Modules stubs.`
+  - `ManagedDir is set but the folder does not exist; building against the UnityEngine.Modules stubs.`
+- A scaffold made with `--publicize` publicizes `Assembly-CSharp` (through `BepInEx.AssemblyPublicizer.MSBuild`) when a
+  game folder resolves, so its internal members compile. Without a resolved `ManagedDir` the flag has no effect.
+
+The game's DLLs are never part of this repository or of a release zip.
 
 ## Framework DLLs
 
@@ -118,7 +151,8 @@ Keep the plugin GUID and the mod name the same between builds, and release resou
 The scaffold includes two GitHub Actions workflows in `.github/workflows/`. They use only the default
 `GITHUB_TOKEN`; no secrets are needed. On GitHub, `ci.yml` and `template-test.yml` have passed in this repository (2026-12-08); `release.yml` has not yet run on a real tag.
 
-- **`ci.yml`** runs on every push to `main` or `master`, every pull request and on demand. It builds the solution in Release,
+- **`ci.yml`** runs on every push to `main` or `master`, every pull request and on demand. It checks the code format
+  with CSharpier (`dotnet tool restore` then `dotnet csharpier check .`), builds the solution in Release,
   packages it with `scripts/package.sh` and uploads the zip as the `package` workflow artifact.
 - **`release.yml`** runs when you push a version tag (`X.Y.Z`; a tag such as `1.0` starts nothing). It first checks that the tag equals `PluginVersion` in `Plugin.cs`,
   then runs `ci.yml`, then publishes the zip as a GitHub release with generated notes. Run by hand
@@ -149,9 +183,22 @@ bash scripts/package.sh 1.0.0 dist
 ```
 
 `scripts/plugin-version.sh` prints the current `PluginVersion`, and `scripts/check-tag-version.sh <tag>` is the tag
-check the release workflow runs. The generated CI runs on `ubuntu-latest`; to build on Windows instead, change the
+check the release workflow runs. `package.sh` ends by running `scripts/check-package.sh`, which fails when the zip
+holds anything other than `BepInEx/plugins/<Name>/<Name>.dll` and `LICENSE`. The generated CI runs on `ubuntu-latest`; to build on Windows instead, change the
 `runs-on` line of `ci.yml` to `windows-latest`. See
 [Set up CI for your mod](https://oneautumnmango.github.io/MQDFramework/how-to/set-up-ci-for-your-mod.html) for details.
+
+## Formatting and the SDK pin
+
+The scaffold pins the .NET SDK in `global.json` (SDK 9, rolling forward to a later major version) and the formatter
+in `.config/dotnet-tools.json` (CSharpier 1.3.0). CI fails on badly formatted code. Check and fix locally from the
+root of your mod:
+
+```powershell
+dotnet tool restore
+dotnet csharpier check .
+dotnet csharpier format .
+```
 
 ## Update the framework version
 
@@ -166,20 +213,28 @@ Change the version in three places, all to the same number:
 
 ```text
 MQDTemplate/
-├── .template.config/template.json   template metadata and parameters
+├── .template.config/template.json   template metadata, parameters and flags
 ├── .gitattributes                   forces LF line endings for the shell scripts
-├── .gitignore                       build output, libs/, dist/ (copied into every scaffold)
+├── .gitignore                       build output, libs/, dist/, Config.Build.user.props (copied into every scaffold)
+├── .config/dotnet-tools.json        pins CSharpier 1.3.0
 ├── .github/workflows/
-│   ├── ci.yml                       build and package (in every scaffolded mod)
+│   ├── ci.yml                       format check, build and package (in every scaffolded mod)
 │   ├── release.yml                  tag check, CI, GitHub release (in every scaffolded mod)
-│   └── template-test.yml            template self-test (this repository only, not scaffolded)
+│   └── template-test.yml            snapshot tests and scaffold checks (this repository only, not scaffolded)
+├── global.json                      pins the .NET SDK (9, roll forward to a later major)
+├── Directory.Build.props            imports Config.Build.user.props, finds the game's Managed folder
+├── Config.Build.user.props.template copy to Config.Build.user.props: GameDir, ScriptsDeployDir, PluginsDeployDir
 ├── MyMod.sln                        renamed to <Name>.sln
 ├── nuget.config                     nuget.org and the BepInEx feed
 ├── scripts/
-│   ├── package.sh                   zip for Nexus Mods
+│   ├── package.sh                   zip for Nexus Mods (runs check-package.sh)
+│   ├── check-package.sh             fails when the zip holds anything but the mod DLL and LICENSE
 │   ├── plugin-version.sh            prints PluginVersion
 │   ├── check-tag-version.sh         fails when a tag differs from PluginVersion
-│   └── check-template.sh            scaffold checks (this repository only, not scaffolded)
+│   ├── check-template.sh            framework version and tag checks on a scaffold (this repository only, not scaffolded)
+│   └── check-game-refs.sh           GameDir and ManagedDir build checks on a scaffold (this repository only, not scaffolded)
+├── tests/Template.Tests/            snapshot tests (this repository only, not scaffolded)
+│   └── Snapshots/                   expected scaffold output, one *.verified folder per scenario
 └── MyMod/                           renamed to <Name>/
     ├── MyMod.csproj                 net472, references, deploy targets
     ├── Plugin.cs                    ReloadableMod entry point
@@ -189,23 +244,43 @@ MQDTemplate/
 
 ## Contribute to this template
 
-`.github/workflows/template-test.yml` runs on every push to `main` and every pull request, on Ubuntu and Windows. It
-installs the template from the checkout, scaffolds a mod with a non-default name, GUID and description, runs
-`scripts/check-template.sh` on it, then builds and packages it and checks that the zip contains
-`BepInEx/plugins/Cool_Mod2/Cool_Mod2.dll`. `check-template.sh` asserts that no `MyMod` or `com.author.mymod` is left,
-that the GUID and description were applied, that the workflow files are present, that the framework version agrees in the csproj,
-`Plugin.cs` and the mod README, and that the tag check accepts the plugin version and rejects a `v`-prefixed tag.
+Two kinds of checks cover the template. Both need the .NET SDK 9.
 
-To run the same check locally, run this in Git Bash (or any bash on Linux or macOS) from a clone of this repository.
-The scaffold folder must not exist yet; forward slashes keep the paths valid for both `dotnet` and `bash`:
+**Snapshot tests.** `tests/Template.Tests` scaffolds the template twice (the defaults, and with `--no-tutorial
+--library --publicize`) and compares every generated file with the expected output in
+`tests/Template.Tests/Snapshots/Snapshot.<Scenario>.verified`. A third test checks that no repository-only file
+(`tests/`, `check-template.sh`, `check-game-refs.sh`) ends up in a scaffold. Run them from the root of this repository:
+
+```bash
+dotnet test tests/Template.Tests -c Release
+```
+
+When you change the template on purpose, the test for the changed scenario fails and writes the actual output to a
+`*.received` folder next to the `*.verified` one. Review the differences, then replace the matching `*.verified`
+folder with the `*.received` folder (delete the old `*.verified` folder, rename the `*.received` one) and commit the
+result. Do not commit `*.received` folders.
+
+**Scaffold checks.** `.github/workflows/template-test.yml` runs on every push to `main` and every pull request. Its
+`snapshots` job runs the snapshot tests on Ubuntu and Windows. Its `scaffold` job, also on Ubuntu and Windows,
+installs the template from the checkout, scaffolds a mod with a non-default name, GUID and description, and runs
+`scripts/check-template.sh` (the framework version agrees in the csproj, `Plugin.cs` and the mod README; the tag check
+accepts the plugin version and rejects a `v`-prefixed tag), the CSharpier check, a Release build,
+`scripts/check-game-refs.sh` (the GameDir and ManagedDir handling and its warnings), packaging, and a check that the zip
+contains `BepInEx/plugins/Cool_Mod2/Cool_Mod2.dll`. It then scaffolds a second mod with `--no-tutorial --library` and
+checks its formatting and Release build.
+
+To run the scaffold checks locally, run this in Git Bash (or any bash on Linux or macOS) from a clone of this
+repository. The scaffold folder must not exist yet; forward slashes keep the paths valid for both `dotnet` and `bash`:
 
 ```bash
 dotnet new install .
 dotnet new mqd-mod --name Cool_Mod2 --guid com.test.coolmod2 --modDescription "Test mod." -o ../scaffold-test
-bash scripts/check-template.sh ../scaffold-test Cool_Mod2 com.test.coolmod2 "Test mod."
+bash scripts/check-template.sh ../scaffold-test Cool_Mod2
+(cd ../scaffold-test && dotnet build Cool_Mod2.sln -c Release)
+bash scripts/check-game-refs.sh ../scaffold-test Cool_Mod2
 ```
 
-The script prints one `FAIL:` line per problem and exits 1 if there is any. Afterwards delete `../scaffold-test` and
+Each script prints one `FAIL:` line per problem and exits 1 if there is any. Afterwards delete `../scaffold-test` and
 run `dotnet new uninstall .` so the template from your working copy does not stay installed.
 
 ## License
