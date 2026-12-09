@@ -14,14 +14,12 @@
     <HarmonyXVersion>2.7.0</HarmonyXVersion>
 
     <!--
-      MQDFramework release to build against. The build downloads its DLLs from the GitHub release into
-      libs/<version>/ on first use; change this number to move to a newer framework (and raise the
-      [BepInDependency] version in Plugin.cs to match). To use your own copy of the DLLs instead, point
-      MQDLibsDir at a folder that already holds them (for example in Config.Build.user.props).
+      MQDFramework release to build against. It comes from NuGet (the MQDFramework package); change this
+      number to move to a newer framework (and raise the [BepInDependency] version in Plugin.cs to match).
+      To use loose DLLs instead, set MQDLibsDir (command line or Config.Build.user.props) to a folder that
+      holds MQDFramework.dll and MQDFramework.Core.dll, with a trailing slash. It is empty by default.
     -->
-    <MQDFrameworkVersion>0.1.2</MQDFrameworkVersion>
-    <MQDLibsDir Condition="'$(MQDLibsDir)' == ''"
-      >$(MSBuildThisFileDirectory)..\libs\$(MQDFrameworkVersion)\</MQDLibsDir>
+    <MQDFrameworkVersion>0.2.0</MQDFrameworkVersion>
 
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
@@ -105,14 +103,33 @@
       Text="GameDir contains more than one *_Data/Managed folder; set ManagedDir explicitly. Building against the UnityEngine.Modules stubs."
     />
     <Warning
+      Condition="'$(MQDLibsDir)' != '' And !Exists('$(MQDLibsDir)MQDFramework.dll')"
+      Text="MQDLibsDir is set but MQDFramework.dll was not found in it."
+    />
+    <Warning
       Condition="'$(ScriptsDeployDir)' != '' And '$(PluginsDeployDir)' != ''"
       Text="Both ScriptsDeployDir and PluginsDeployDir are set; BepInEx will load the mod twice. Set only one."
     />
   </Target>
 
-  <ItemGroup>
+  <ItemGroup Condition="'$(MQDLibsDir)' == ''">
     <!--
-      MQDFramework, referenced from libs/<version>/ (fetched by the FetchMQDFramework target below).
+      MQDFramework from NuGet, compile-time only (ExcludeAssets="runtime"): the dependency carries no
+      assemblies into your output. BepInEx loads the runtime copy from BepInEx/plugins/MQDFramework/;
+      a second copy causes assembly conflicts. PrivateAssets="all" keeps it out of a library mod's
+      own package dependencies.
+    -->
+    <PackageReference
+      Include="MQDFramework"
+      Version="$(MQDFrameworkVersion)"
+      PrivateAssets="all"
+      ExcludeAssets="runtime"
+    />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(MQDLibsDir)' != ''">
+    <!--
+      MQDLibsDir is set: MQDFramework is referenced from that folder of loose DLLs instead of NuGet.
       Private=false: do not copy these into your mod's output. BepInEx loads them from
       BepInEx/plugins/MQDFramework/ at runtime; a second copy causes assembly conflicts.
     -->
@@ -125,44 +142,6 @@
       <Private>false</Private>
     </Reference>
   </ItemGroup>
-
-  <!-- Downloads the framework DLLs (and their XML docs, for IntelliSense) once, when libs/<version>/ is missing them. -->
-  <Target
-    Name="FetchMQDFramework"
-    BeforeTargets="ResolveAssemblyReferences"
-    Condition="!Exists('$(MQDLibsDir)MQDFramework.dll') Or !Exists('$(MQDLibsDir)MQDFramework.Core.dll')"
-  >
-    <PropertyGroup>
-      <MQDReleaseUrl>https://github.com/OneAutumnMango/MQDFramework/releases/download/$(MQDFrameworkVersion)</MQDReleaseUrl>
-    </PropertyGroup>
-    <MakeDir Directories="$(MQDLibsDir)" />
-    <Message
-      Importance="high"
-      Text="[$(AssemblyName)] Downloading MQDFramework $(MQDFrameworkVersion) into $(MQDLibsDir)"
-    />
-    <DownloadFile
-      SourceUrl="$(MQDReleaseUrl)/MQDFramework.dll"
-      DestinationFolder="$(MQDLibsDir)"
-      Retries="3"
-    />
-    <DownloadFile
-      SourceUrl="$(MQDReleaseUrl)/MQDFramework.Core.dll"
-      DestinationFolder="$(MQDLibsDir)"
-      Retries="3"
-    />
-    <DownloadFile
-      SourceUrl="$(MQDReleaseUrl)/MQDFramework.xml"
-      DestinationFolder="$(MQDLibsDir)"
-      Retries="3"
-      ContinueOnError="true"
-    />
-    <DownloadFile
-      SourceUrl="$(MQDReleaseUrl)/MQDFramework.Core.xml"
-      DestinationFolder="$(MQDLibsDir)"
-      Retries="3"
-      ContinueOnError="true"
-    />
-  </Target>
 
   <!-- Hot reload deploy: ScriptEngine fails to load a DLL that has no .pdb next to it, so both files are copied. -->
   <Target

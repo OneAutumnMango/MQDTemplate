@@ -8,9 +8,7 @@
     <BepInExVersion>5.4.21</BepInExVersion>
     <HarmonyXVersion>2.7.0</HarmonyXVersion>
 
-    <MQDFrameworkVersion>0.1.2</MQDFrameworkVersion>
-    <MQDLibsDir Condition="'$(MQDLibsDir)' == ''"
-      >$(MSBuildThisFileDirectory)..\libs\$(MQDFrameworkVersion)\</MQDLibsDir>
+    <MQDFrameworkVersion>0.2.0</MQDFrameworkVersion>
 
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
@@ -97,12 +95,25 @@
       Text="GameDir contains more than one *_Data/Managed folder; set ManagedDir explicitly. Building against the UnityEngine.Modules stubs."
     />
     <Warning
+      Condition="'$(MQDLibsDir)' != '' And !Exists('$(MQDLibsDir)MQDFramework.dll')"
+      Text="MQDLibsDir is set but MQDFramework.dll was not found in it."
+    />
+    <Warning
       Condition="'$(ScriptsDeployDir)' != '' And '$(PluginsDeployDir)' != ''"
       Text="Both ScriptsDeployDir and PluginsDeployDir are set; BepInEx will load the mod twice. Set only one."
     />
   </Target>
 
-  <ItemGroup>
+  <ItemGroup Condition="'$(MQDLibsDir)' == ''">
+    <PackageReference
+      Include="MQDFramework"
+      Version="$(MQDFrameworkVersion)"
+      PrivateAssets="all"
+      ExcludeAssets="runtime"
+    />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(MQDLibsDir)' != ''">
     <Reference Include="MQDFramework">
       <HintPath>$(MQDLibsDir)MQDFramework.dll</HintPath>
       <Private>false</Private>
@@ -112,43 +123,6 @@
       <Private>false</Private>
     </Reference>
   </ItemGroup>
-
-  <Target
-    Name="FetchMQDFramework"
-    BeforeTargets="ResolveAssemblyReferences"
-    Condition="!Exists('$(MQDLibsDir)MQDFramework.dll') Or !Exists('$(MQDLibsDir)MQDFramework.Core.dll')"
-  >
-    <PropertyGroup>
-      <MQDReleaseUrl>https://github.com/OneAutumnMango/MQDFramework/releases/download/$(MQDFrameworkVersion)</MQDReleaseUrl>
-    </PropertyGroup>
-    <MakeDir Directories="$(MQDLibsDir)" />
-    <Message
-      Importance="high"
-      Text="[$(AssemblyName)] Downloading MQDFramework $(MQDFrameworkVersion) into $(MQDLibsDir)"
-    />
-    <DownloadFile
-      SourceUrl="$(MQDReleaseUrl)/MQDFramework.dll"
-      DestinationFolder="$(MQDLibsDir)"
-      Retries="3"
-    />
-    <DownloadFile
-      SourceUrl="$(MQDReleaseUrl)/MQDFramework.Core.dll"
-      DestinationFolder="$(MQDLibsDir)"
-      Retries="3"
-    />
-    <DownloadFile
-      SourceUrl="$(MQDReleaseUrl)/MQDFramework.xml"
-      DestinationFolder="$(MQDLibsDir)"
-      Retries="3"
-      ContinueOnError="true"
-    />
-    <DownloadFile
-      SourceUrl="$(MQDReleaseUrl)/MQDFramework.Core.xml"
-      DestinationFolder="$(MQDLibsDir)"
-      Retries="3"
-      ContinueOnError="true"
-    />
-  </Target>
 
   <Target
     Name="DeployToScripts"

@@ -95,4 +95,41 @@ public sealed class TemplateSnapshotTests
 
         await new VerificationEngine(_logger).Execute(Options.Create(options));
     }
+
+    [Fact]
+    public async Task ScaffoldReferencesFrameworkThroughPackage()
+    {
+        var options = new TemplateVerifierOptions(ShortName)
+        {
+            TemplatePath = PathHelper.TemplateRoot,
+            TemplateSpecificArgs = ["--name", "PkgRefTest", .. DefaultArgs],
+            ScenarioName = "PkgRef",
+            DoNotAppendTemplateArgsToScenarioName = true,
+            DoNotPrependTemplateNameToScenarioName = true,
+            VerificationExcludePatterns = ExcludePatterns,
+        }.WithCustomDirectoryVerifier(
+            (contentDirectory, _) =>
+            {
+                var csproj = Directory
+                    .EnumerateFiles(
+                        contentDirectory,
+                        "PkgRefTest.csproj",
+                        SearchOption.AllDirectories
+                    )
+                    .Single();
+                var text = File.ReadAllText(csproj);
+                var normalised = System.Text.RegularExpressions.Regex.Replace(text, @"\s+", " ");
+                Assert.DoesNotContain("FetchMQDFramework", text);
+                Assert.DoesNotContain("DownloadFile", text);
+                Assert.Contains(
+                    "<PackageReference Include=\"MQDFramework\" Version=\"$(MQDFrameworkVersion)\"",
+                    normalised
+                );
+                Assert.Contains("HintPath>$(MQDLibsDir)MQDFramework.dll", text);
+                return Task.CompletedTask;
+            }
+        );
+
+        await new VerificationEngine(_logger).Execute(Options.Create(options));
+    }
 }

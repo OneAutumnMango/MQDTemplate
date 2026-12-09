@@ -21,7 +21,7 @@ namespace DefaultTest
     /// <c>DefaultTestPlugin</c>, the description passed to <c>RegisterMod</c> and <see cref="ExpectedGameVersion"/>.
     /// </remarks>
     [BepInPlugin(PluginGuid, PluginName, PluginVersion)]
-    [BepInDependency("com.mqdframework.core", "0.1.2")]
+    [BepInDependency("com.mqdframework.core", "0.2.0")]
     public class DefaultTestPlugin : ReloadableMod
     {
         /// <summary>BepInEx plugin GUID. Must be globally unique (reverse-domain format). Keep it the same between builds.</summary>

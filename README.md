@@ -6,14 +6,14 @@ A `dotnet new` template for hot-reloadable [BepInEx 5](https://github.com/BepInE
 ## What you get
 
 A scaffolded mod derives from `ReloadableMod`, registers an overlay entry, loads one example Harmony module and can
-check the game build. It compiles with no game files: the build downloads the framework DLLs on first use. It also
+check the game build. It compiles with no game files: the framework comes from NuGet. It also
 comes with a GitHub Actions setup that builds the mod on every push and pull request and, when you push a version
 tag, publishes a ready-to-upload zip as a GitHub release.
 
 ## Quick start
 
 Prerequisites: the [.NET SDK](https://dotnet.microsoft.com/download) (9.0 or later), Git, and internet access
-(the first build downloads the framework DLLs).
+(the first build restores the framework from NuGet).
 
 **1. Install the template (once).** `dotnet new` cannot install straight from a Git URL, so clone the template
 repository and install the folder:
@@ -129,15 +129,18 @@ folder, in `Config.Build.user.props` or with `-p:GameDir="C:\...\MQD"`:
 
 The game's DLLs are never part of this repository or of a release zip.
 
-## Framework DLLs
+## Framework package
 
-The mod compiles against `MQDFramework.dll` and `MQDFramework.Core.dll`. The first build downloads them from the
-[MQDFramework release](https://github.com/OneAutumnMango/MQDFramework/releases) into `libs/<version>/`
-(gitignored, never committed), along with their XML docs for IntelliSense. Nothing to install by hand.
+The mod compiles against `MQDFramework.dll` and `MQDFramework.Core.dll`, which come from the
+[MQDFramework NuGet package](https://www.nuget.org/packages/MQDFramework) through a `PackageReference` with
+`ExcludeAssets="runtime"`: compile-time only, so nothing is copied into your output (BepInEx loads the runtime copy from
+`BepInEx/plugins/MQDFramework/`). The XML docs ship in the package for IntelliSense. Nothing to install by hand.
 
-To use your own build of the framework, set `MQDLibsDir` to a folder holding both DLLs, for example
+To use loose DLLs instead (for example your own build of the framework), set `MQDLibsDir` to a folder holding both
+DLLs, on the command line or in `Config.Build.user.props`, for example
 `dotnet build -p:MQDLibsDir=C:\src\MQDFramework\src\MQDFramework\bin\Release\net472\` (the trailing backslash is
-required: the project appends the file name directly). Nothing is downloaded when the files are there.
+required: the project appends the file name directly). With `MQDLibsDir` set the package is not referenced.
+`MQDLibsDir` is empty by default, and `libs/` stays gitignored for a folder you keep in the repository.
 To change the framework version, see [Update the framework version](#update-the-framework-version).
 
 ## Make it yours
@@ -211,8 +214,8 @@ dotnet csharpier format .
 
 Change the version in three places, all to the same number:
 
-1. `MQDFrameworkVersion` in `CoolMod/CoolMod.csproj`. The next build downloads that release into its own `libs/<version>/` folder.
-2. The version in `[BepInDependency("com.mqdframework.core", "0.1.2")]` in `CoolMod/Plugin.cs`. BepInEx refuses to
+1. `MQDFrameworkVersion` in `CoolMod/CoolMod.csproj`. The next restore fetches that package version from NuGet.
+2. The version in `[BepInDependency("com.mqdframework.core", "0.2.0")]` in `CoolMod/Plugin.cs`. BepInEx refuses to
    load the mod when an older framework is installed.
 3. The `MQDFramework ... or later` requirement line in `CoolMod/README.md`.
 
@@ -222,7 +225,7 @@ Change the version in three places, all to the same number:
 MQDTemplate/
 ├── .template.config/template.json   template metadata, parameters and flags
 ├── .gitattributes                   forces LF line endings for *.sh and *.template files
-├── .gitignore                       build output, libs/, dist/, Config.Build.user.props (copied into every scaffold)
+├── .gitignore                       build output, libs/ (optional loose DLLs), dist/, Config.Build.user.props (copied into every scaffold)
 ├── .config/dotnet-tools.json        pins CSharpier 1.3.0
 ├── .github/workflows/
 │   ├── ci.yml                       format check, build and package (in every scaffolded mod)
