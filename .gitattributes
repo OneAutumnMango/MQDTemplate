@@ -1,2 +1,3 @@
 *.sh text eol=lf
 tests/Template.Tests/Snapshots/** text eol=lf
+*.template text eol=lf
