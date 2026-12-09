@@ -87,6 +87,7 @@ public sealed class TemplateSnapshotTests
                         || f.StartsWith(".superpowers/", StringComparison.Ordinal)
                         || f.StartsWith("pack/", StringComparison.Ordinal)
                         || f == "LICENSE"
+                        || f == ".github/workflows/publish.yml"
                         || Path.GetFileName(f)
                             is "check-template.sh"
                                 or "check-game-refs.sh"

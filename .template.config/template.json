@@ -24,6 +24,7 @@
         "dist/**",
         ".github/modernize/**",
         ".github/workflows/template-test.yml",
+        ".github/workflows/publish.yml",
         "scripts/check-template.sh",
         "scripts/check-game-refs.sh",
         "scripts/check-template-package.sh",

@@ -1,0 +1,110 @@
+# Publishes the MQDModding.MQDTemplate template package to nuget.org.
+#
+# Trigger: pushing a tag of the form X.Y.Z (no "v" prefix; MinVer reads the package version from the tag).
+# A manual run (workflow_dispatch) is a dry run: it runs the tests, packs and checks the package, uploads it as a
+# workflow artifact and never pushes.
+#
+# Publishing uses NuGet trusted publishing (OIDC): there is no long-lived API key. The push job asks GitHub for an
+# OIDC token and the NuGet login action swaps it for a one-hour temporary key.
+#
+# One-time setup:
+#   1. nuget.org -> Trusted Publishing: add a policy with owner OneAutumnMango, repository MQDTemplate,
+#      workflow file publish.yml, environment nuget. (The policy matches this file name, so the push job must stay
+#      in this file.)
+#   2. Repository secret NUGET_USER: the nuget.org profile name (not the email address). If it is unset, a tag run
+#      still tests, packs and checks, warns, and does not push.
+#   3. GitHub environment `nuget` with a deployment rule limiting it to tags matching *.*.* (a required reviewer
+#      is optional but recommended).
+name: Publish
+
+on:
+  push:
+    tags: ['?*.?*.?*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # Snapshot tests, scaffold build checks and the package check, all before anything can be pushed.
+  test:
+    uses: ./.github/workflows/template-test.yml
+
+  # Packs and checks the package on every run; never pushes. The gate step sets the job output `push`, which is the
+  # only thing the push job looks at (no secret is read in a condition).
+  pack:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      push: ${{ steps.gate.outputs.push }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # MinVer needs the history and the tags
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 9.0.x
+
+      - name: Pack
+        run: dotnet pack pack/MQDModding.MQDTemplate.csproj -c Release -o nupkg
+
+      - name: Check the package (tag run)
+        if: startsWith(github.ref, 'refs/tags/')
+        run: bash scripts/check-template-package.sh "nupkg/MQDModding.MQDTemplate.$TAG.nupkg" "$TAG"
+        env:
+          TAG: ${{ github.ref_name }}
+
+      - name: Check the package (manual run)
+        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+        run: bash scripts/check-template-package.sh nupkg/MQDModding.MQDTemplate.*.nupkg
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: template-package
+          path: nupkg/*.nupkg
+          if-no-files-found: error
+
+      - name: Decide whether to push
+        id: gate
+        env:
+          NUGET_USER: ${{ secrets.NUGET_USER }}
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" != push || "$GITHUB_REF" != refs/tags/* ]]; then
+            echo "push=false" >> "$GITHUB_OUTPUT"
+          elif [ -z "$NUGET_USER" ]; then
+            echo "::warning::NUGET_USER is not set; the package was built and checked but not pushed."
+            echo "push=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "push=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  # The only job that can mint a NuGet key. It checks out no code, uses only two actions (download-artifact and the login) and
+  # runs no repository scripts: it downloads the package the pack job checked, logs in to nuget.org with the run's
+  # OIDC token and pushes. (ubuntu-latest ships a .NET SDK, so no setup-dotnet here.)
+  push:
+    needs: [test, pack]
+    if: startsWith(github.ref, 'refs/tags/') && needs.pack.outputs.push == 'true'
+    runs-on: ubuntu-latest
+    environment: nuget
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: template-package
+          path: nupkg
+
+      - name: Log in to nuget.org
+        id: login
+        uses: NuGet/login@v1
+        with:
+          user: ${{ secrets.NUGET_USER }}
+
+      - name: Push
+        run: dotnet nuget push nupkg/*.nupkg --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate
+        env:
+          NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}

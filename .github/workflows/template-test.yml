@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_call:
   workflow_dispatch:
 
 permissions:
@@ -89,3 +90,26 @@ jobs:
       - name: Build the flags scaffold
         working-directory: ${{ runner.temp }}/scaffold-flags
         run: dotnet build Cool_Lib.sln -c Release
+
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # MinVer needs the history and the tags
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 9.0.x
+
+      - name: Pack the template
+        run: dotnet pack pack/MQDModding.MQDTemplate.csproj -c Release -o nupkg
+
+      - name: Check the package
+        run: bash scripts/check-template-package.sh nupkg/MQDModding.MQDTemplate.*.nupkg
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: template-package-ci
+          path: nupkg/*.nupkg
+          if-no-files-found: error
