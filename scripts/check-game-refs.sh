@@ -1,7 +1,15 @@
 #!/usr/bin/env bash
 # Usage: check-game-refs.sh <scaffold-dir> <Name>
-# Checks the GameDir handling of a mod scaffolded from this template: builds <Name>.sln in Release three times
-# (no GameDir; GameDir with no *_Data/Managed; GameDir with two *_Data/Managed) and asserts the build output.
+# Checks the GameDir, ManagedDir and deploy-folder handling of a mod scaffolded from this template, against the
+# build output and MSBuild evaluation of <Name>.sln / <Name>.csproj. Assertions:
+#   (a) no GameDir: no GameDir warning, build succeeds
+#   (b) GameDir with no *_Data folder: "GameDir is set" warning, build succeeds
+#   (c) GameDir with two *_Data/Managed folders: ambiguity warning, build succeeds
+#   (d) ManagedDir with a UnityEngine.dll and no trailing slash: its DLLs become LocalReferences, stubs are dropped
+#   (e) ManagedDir that does not exist: warning, build succeeds
+#   (f) ManagedDir that exists but holds no UnityEngine.dll: warning, stubs used, build succeeds
+#   (g) ScriptsDeployDir and PluginsDeployDir both set: "load the mod twice" warning, build succeeds
+#   (h) only one of the two deploy folders set: no such warning
 # Prints one line per failed assertion and exits 1 at the end if any failed; exits 0 when all hold.
 set -uo pipefail
 
@@ -42,9 +50,10 @@ out="$(dotnet build "$sln" -c Release "-p:GameDir=$(winpath "$tmp/two")" 2>&1)";
 grep -qF 'more than one *_Data/Managed folder' <<<"$out" \
   || fail "(c) missing warning 'more than one *_Data/Managed folder'"
 
-# (d) ManagedDir set explicitly without a trailing slash: its DLLs become LocalReferences and the Unity stubs are dropped.
+# (d) ManagedDir set explicitly without a trailing slash (and holding UnityEngine.dll): its DLLs become LocalReferences and the Unity stubs are dropped.
 mkdir -p "$tmp/managed"
 : > "$tmp/managed/stub.dll"
+: > "$tmp/managed/UnityEngine.dll"
 csproj="$dir/$name/$name.csproj"
 out="$(dotnet msbuild "$csproj" "-p:ManagedDir=$(winpath "$tmp/managed")" -getItem:LocalReferences -getItem:PackageReference 2>&1)"; rc=$?
 [ "$rc" -eq 0 ] || { fail "(d) msbuild evaluation with ManagedDir exited $rc"; echo "$out" | tail -20; }
@@ -54,7 +63,28 @@ if grep -qF 'UnityEngine.Modules' <<<"$out"; then fail "(d) UnityEngine.Modules 
 # (e) ManagedDir set to a folder that does not exist: warning, stubs used, build still succeeds.
 out="$(dotnet build "$sln" -c Release "-p:ManagedDir=$(winpath "$tmp/nope")" 2>&1)"; rc=$?
 [ "$rc" -eq 0 ] || { fail "(e) build with missing ManagedDir exited $rc"; echo "$out" | tail -20; }
-grep -qF 'ManagedDir is set but the folder does not exist' <<<"$out"   || fail "(e) missing warning 'ManagedDir is set but the folder does not exist'"
+grep -qF 'ManagedDir is set but the folder does not exist' <<<"$out" || fail "(e) missing warning 'ManagedDir is set but the folder does not exist'"
+
+# (f) ManagedDir that exists but has no UnityEngine.dll: warning, stubs used, build still succeeds.
+mkdir -p "$tmp/nodll/Managed"
+out="$(dotnet build "$sln" -c Release "-p:ManagedDir=$(winpath "$tmp/nodll/Managed")" 2>&1)"; rc=$?
+[ "$rc" -eq 0 ] || { fail "(f) build with ManagedDir without UnityEngine.dll exited $rc"; echo "$out" | tail -20; }
+grep -qF 'ManagedDir exists but contains no UnityEngine.dll; building against the UnityEngine.Modules stubs.' <<<"$out"   || fail "(f) missing warning 'ManagedDir exists but contains no UnityEngine.dll'"
+
+# (g) both deploy folders set (temp folders only): the double-load warning appears, build still succeeds.
+twice='Both ScriptsDeployDir and PluginsDeployDir are set; BepInEx will load the mod twice. Set only one.'
+mkdir -p "$tmp/scripts" "$tmp/plugins"
+out="$(dotnet build "$sln" -c Release "-p:ScriptsDeployDir=$(winpath "$tmp/scripts")" "-p:PluginsDeployDir=$(winpath "$tmp/plugins")" 2>&1)"; rc=$?
+[ "$rc" -eq 0 ] || { fail "(g) build with both deploy folders exited $rc"; echo "$out" | tail -20; }
+grep -qF "$twice" <<<"$out" || fail "(g) missing warning '$twice'"
+
+# (h) only one deploy folder set: no double-load warning.
+out="$(dotnet build "$sln" -c Release "-p:ScriptsDeployDir=$(winpath "$tmp/scripts")" 2>&1)"; rc=$?
+[ "$rc" -eq 0 ] || { fail "(h) build with only ScriptsDeployDir exited $rc"; echo "$out" | tail -20; }
+if grep -qF 'will load the mod twice' <<<"$out"; then fail "(h) double-load warning appeared with only ScriptsDeployDir set"; fi
+out="$(dotnet build "$sln" -c Release "-p:PluginsDeployDir=$(winpath "$tmp/plugins")" 2>&1)"; rc=$?
+[ "$rc" -eq 0 ] || { fail "(h) build with only PluginsDeployDir exited $rc"; echo "$out" | tail -20; }
+if grep -qF 'will load the mod twice' <<<"$out"; then fail "(h) double-load warning appeared with only PluginsDeployDir set"; fi
 
 if [ "$failed" -ne 0 ]; then exit 1; fi
 echo "OK"

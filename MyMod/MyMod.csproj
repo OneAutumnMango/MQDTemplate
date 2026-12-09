@@ -20,7 +20,7 @@
       MQDFramework release to build against. The build downloads its DLLs from the GitHub release into
       libs/<version>/ on first use; change this number to move to a newer framework (and raise the
       [BepInDependency] version in Plugin.cs to match). To use your own copy of the DLLs instead, point
-      MQDLibsDir at a folder that already holds them (for example in MyMod.csproj.user).
+      MQDLibsDir at a folder that already holds them (for example in Config.Build.user.props).
     -->
     <!--#endif -->
     <MQDFrameworkVersion>0.1.2</MQDFrameworkVersion>
@@ -102,6 +102,7 @@
       Include="BepInEx.AssemblyPublicizer.MSBuild"
       Version="0.4.3"
       PrivateAssets="all"
+      ExcludeAssets="runtime"
     />
     <!--#endif -->
   </ItemGroup>
@@ -114,9 +115,9 @@
   </PropertyGroup>
 
   <!--#if (!no-tutorial) -->
-  <!-- Unity stubs, used unless ManagedDir points at the game's own *_Data/Managed folder (see Directory.Build.props). -->
+  <!-- Unity stubs, used unless ManagedDir points at a folder holding the game's own UnityEngine.dll (see Directory.Build.props). -->
   <!--#endif -->
-  <ItemGroup Condition="!Exists('$(ManagedDir)')">
+  <ItemGroup Condition="!Exists('$(ManagedDir)UnityEngine.dll')">
     <PackageReference
       Include="UnityEngine.Modules"
       Version="$(UnityVersion)"
@@ -128,7 +129,7 @@
   <!--#if (!no-tutorial) -->
   <!-- The game's own DLLs, referenced in place (Private=false: never copied to your output). Runtime and BCL assemblies are skipped. -->
   <!--#endif -->
-  <ItemGroup Condition="Exists('$(ManagedDir)')">
+  <ItemGroup Condition="Exists('$(ManagedDir)UnityEngine.dll')">
     <!--#if (publicize) -->
     <!--#if (!no-tutorial) -->
     <!-- Assembly-CSharp is referenced separately below so BepInEx.AssemblyPublicizer can make its internal members accessible. -->
@@ -157,8 +158,16 @@
       Text="ManagedDir is set but the folder does not exist; building against the UnityEngine.Modules stubs."
     />
     <Warning
+      Condition="'$(ManagedDir)' != '' And Exists('$(ManagedDir)') And !Exists('$(ManagedDir)UnityEngine.dll')"
+      Text="ManagedDir exists but contains no UnityEngine.dll; building against the UnityEngine.Modules stubs."
+    />
+    <Warning
       Condition="'$(MQDManagedAmbiguous)' == 'true'"
       Text="GameDir contains more than one *_Data/Managed folder; set ManagedDir explicitly. Building against the UnityEngine.Modules stubs."
+    />
+    <Warning
+      Condition="'$(ScriptsDeployDir)' != '' And '$(PluginsDeployDir)' != ''"
+      Text="Both ScriptsDeployDir and PluginsDeployDir are set; BepInEx will load the mod twice. Set only one."
     />
   </Target>
 

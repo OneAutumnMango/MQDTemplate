@@ -86,10 +86,16 @@ Copy-Item Config.Build.user.props.template Config.Build.user.props
   <PropertyGroup>
     <GameDir>C:\...\MQD</GameDir>
     <ScriptsDeployDir>C:\...\MQD\BepInEx\scripts</ScriptsDeployDir>
+    <!-- Use ScriptsDeployDir or PluginsDeployDir, not both.
     <PluginsDeployDir>C:\...\MQD\BepInEx\plugins</PluginsDeployDir>
+    -->
   </PropertyGroup>
 </Project>
 ```
+
+Set only one of the two deploy folders. With both set, the mod is installed in `BepInEx\scripts` and in
+`BepInEx\plugins\CoolMod\`, BepInEx loads it twice, and the build warns about it. Keep `ScriptsDeployDir` while
+developing and use `PluginsDeployDir` for a normal install.
 
 All properties are optional (`GameDir` is explained in [Reference the real game](#reference-the-real-game);
 `ManagedDir` can be added there as well). You can also pass any of them for a single build:
@@ -108,7 +114,7 @@ By default the mod compiles against the `UnityEngine.Modules` stub package, whic
 against the game's own DLLs (for example to call game code after decompiling it), set `GameDir` to the game's install
 folder, in `Config.Build.user.props` or with `-p:GameDir="C:\...\MQD"`:
 
-- When `ManagedDir` exists, the build references the DLLs in it in place with `Private=false`, so they are never
+- When `ManagedDir` holds a `UnityEngine.dll`, the build references the DLLs in it in place with `Private=false`, so they are never
   copied to your output or into the release zip, and the stubs are dropped. Runtime and framework assemblies
   (`Mono*`, `System*`, `mscorlib`, `netstandard`) are skipped.
 - `ManagedDir` defaults to the `*_Data\Managed` folder under `GameDir`, found when there is exactly one `*_Data` folder.
@@ -117,6 +123,7 @@ folder, in `Config.Build.user.props` or with `-p:GameDir="C:\...\MQD"`:
   - `GameDir is set but no *_Data/Managed folder was found under it; building against the UnityEngine.Modules stubs.`
   - `GameDir contains more than one *_Data/Managed folder; set ManagedDir explicitly. Building against the UnityEngine.Modules stubs.`
   - `ManagedDir is set but the folder does not exist; building against the UnityEngine.Modules stubs.`
+  - `ManagedDir exists but contains no UnityEngine.dll; building against the UnityEngine.Modules stubs.` (the folder is not the game's `*_Data\Managed` folder)
 - A scaffold made with `--publicize` publicizes `Assembly-CSharp` (through `BepInEx.AssemblyPublicizer.MSBuild`) when a
   game folder resolves, so its internal members compile. Without a resolved `ManagedDir` the flag has no effect.
 
@@ -149,7 +156,7 @@ Keep the plugin GUID and the mod name the same between builds, and release resou
 ## Continuous integration
 
 The scaffold includes two GitHub Actions workflows in `.github/workflows/`. They use only the default
-`GITHUB_TOKEN`; no secrets are needed. On GitHub, `ci.yml` and `template-test.yml` have passed in this repository (2026-12-08); `release.yml` has not yet run on a real tag.
+`GITHUB_TOKEN`; no secrets are needed. On GitHub, `ci.yml` and `template-test.yml` passed in this repository before the 2026-12-09 changes; the new `snapshots` job, the CSharpier steps and the flag scaffold have not run on GitHub yet, and `release.yml` has not yet run on a real tag.
 
 - **`ci.yml`** runs on every push to `main` or `master`, every pull request and on demand. It checks the code format
   with CSharpier (`dotnet tool restore` then `dotnet csharpier check .`), builds the solution in Release,
@@ -214,7 +221,7 @@ Change the version in three places, all to the same number:
 ```text
 MQDTemplate/
 ├── .template.config/template.json   template metadata, parameters and flags
-├── .gitattributes                   forces LF line endings for the shell scripts
+├── .gitattributes                   forces LF line endings for *.sh and *.template files
 ├── .gitignore                       build output, libs/, dist/, Config.Build.user.props (copied into every scaffold)
 ├── .config/dotnet-tools.json        pins CSharpier 1.3.0
 ├── .github/workflows/
@@ -233,8 +240,11 @@ MQDTemplate/
 │   ├── check-tag-version.sh         fails when a tag differs from PluginVersion
 │   ├── check-template.sh            framework version and tag checks on a scaffold (this repository only, not scaffolded)
 │   └── check-game-refs.sh           GameDir and ManagedDir build checks on a scaffold (this repository only, not scaffolded)
-├── tests/Template.Tests/            snapshot tests (this repository only, not scaffolded)
-│   └── Snapshots/                   expected scaffold output, one *.verified folder per scenario
+├── tests/                           this repository only, not scaffolded
+│   ├── .gitattributes               forces LF line endings for the snapshots
+│   ├── .gitignore                   ignores *.received folders
+│   └── Template.Tests/              snapshot tests
+│       └── Snapshots/               expected scaffold output, one *.verified folder per scenario
 └── MyMod/                           renamed to <Name>/
     ├── MyMod.csproj                 net472, references, deploy targets
     ├── Plugin.cs                    ReloadableMod entry point
@@ -256,9 +266,10 @@ dotnet test tests/Template.Tests -c Release
 ```
 
 When you change the template on purpose, the test for the changed scenario fails and writes the actual output to a
-`*.received` folder next to the `*.verified` one. Review the differences, then replace the matching `*.verified`
-folder with the `*.received` folder (delete the old `*.verified` folder, rename the `*.received` one) and commit the
-result. Do not commit `*.received` folders.
+`*.received` folder next to the `*.verified` one, holding only the files that differ. Review the differences, then
+copy the files from the `*.received` folder over the matching `*.verified` folder, delete the `*.received` folder and
+commit the result. `tests/.gitignore` keeps `*.received` folders out of Git, and `tests/.gitattributes` forces LF line endings on
+the snapshots so they compare equally on Windows.
 
 **Scaffold checks.** `.github/workflows/template-test.yml` runs on every push to `main` and every pull request. Its
 `snapshots` job runs the snapshot tests on Ubuntu and Windows. Its `scaffold` job, also on Ubuntu and Windows,

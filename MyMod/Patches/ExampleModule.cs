@@ -9,7 +9,7 @@ using MQDFramework.Logging;
 // when the mod is reloaded or unloaded. When the game ships:
 //   1. Decompile the game's assembly (see MQDFramework: "Start on a real game build") to find the
 //      class and method to patch.
-//   2. Reference the game assembly from the gitignored libs/ folder.
+//   2. Set GameDir in Config.Build.user.props so the build references the game's assemblies.
 //   3. Replace ExampleTarget / ExampleMethod below with the real game class and method, and delete
 //      the ExampleTarget stub at the bottom.
 // This file can be deleted entirely if the mod needs no Harmony patches (also remove

@@ -2,6 +2,5 @@
   <PropertyGroup>
     <GameDir>C:\Program Files (x86)\Steam\steamapps\common\MageQuit</GameDir>
     <ScriptsDeployDir>C:\Program Files (x86)\Steam\steamapps\common\MageQuit\BepInEx\scripts</ScriptsDeployDir>
-    <PluginsDeployDir>C:\Program Files (x86)\Steam\steamapps\common\MageQuit\BepInEx\plugins</PluginsDeployDir>
   </PropertyGroup>
 </Project>

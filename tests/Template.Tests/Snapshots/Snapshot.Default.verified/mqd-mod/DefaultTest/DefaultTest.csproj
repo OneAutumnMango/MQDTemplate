@@ -17,7 +17,7 @@
       MQDFramework release to build against. The build downloads its DLLs from the GitHub release into
       libs/<version>/ on first use; change this number to move to a newer framework (and raise the
       [BepInDependency] version in Plugin.cs to match). To use your own copy of the DLLs instead, point
-      MQDLibsDir at a folder that already holds them (for example in DefaultTest.csproj.user).
+      MQDLibsDir at a folder that already holds them (for example in Config.Build.user.props).
     -->
     <MQDFrameworkVersion>0.1.2</MQDFrameworkVersion>
     <MQDLibsDir Condition="'$(MQDLibsDir)' == ''"
@@ -68,8 +68,8 @@
     <ManagedDir>$([MSBuild]::NormalizeDirectory('$(ManagedDir)'))</ManagedDir>
   </PropertyGroup>
 
-  <!-- Unity stubs, used unless ManagedDir points at the game's own *_Data/Managed folder (see Directory.Build.props). -->
-  <ItemGroup Condition="!Exists('$(ManagedDir)')">
+  <!-- Unity stubs, used unless ManagedDir points at a folder holding the game's own UnityEngine.dll (see Directory.Build.props). -->
+  <ItemGroup Condition="!Exists('$(ManagedDir)UnityEngine.dll')">
     <PackageReference
       Include="UnityEngine.Modules"
       Version="$(UnityVersion)"
@@ -79,7 +79,7 @@
   </ItemGroup>
 
   <!-- The game's own DLLs, referenced in place (Private=false: never copied to your output). Runtime and BCL assemblies are skipped. -->
-  <ItemGroup Condition="Exists('$(ManagedDir)')">
+  <ItemGroup Condition="Exists('$(ManagedDir)UnityEngine.dll')">
     <LocalReferences
       Include="$(ManagedDir)*.dll"
       Exclude="$(ManagedDir)Mono*.dll;$(ManagedDir)netstandard.dll;$(ManagedDir)System*.dll;$(ManagedDir)mscorlib.dll"
@@ -97,8 +97,16 @@
       Text="ManagedDir is set but the folder does not exist; building against the UnityEngine.Modules stubs."
     />
     <Warning
+      Condition="'$(ManagedDir)' != '' And Exists('$(ManagedDir)') And !Exists('$(ManagedDir)UnityEngine.dll')"
+      Text="ManagedDir exists but contains no UnityEngine.dll; building against the UnityEngine.Modules stubs."
+    />
+    <Warning
       Condition="'$(MQDManagedAmbiguous)' == 'true'"
       Text="GameDir contains more than one *_Data/Managed folder; set ManagedDir explicitly. Building against the UnityEngine.Modules stubs."
+    />
+    <Warning
+      Condition="'$(ScriptsDeployDir)' != '' And '$(PluginsDeployDir)' != ''"
+      Text="Both ScriptsDeployDir and PluginsDeployDir are set; BepInEx will load the mod twice. Set only one."
     />
   </Target>
 

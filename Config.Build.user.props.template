@@ -1,7 +1,7 @@
 <!--#if (!no-tutorial) -->
 <!--
   Copy this file to Config.Build.user.props (same folder; it is gitignored) and edit the paths.
-  All three properties are optional. You can also pass any of them on the command line: dotnet build -p:GameDir="..."
+  All properties (GameDir, ScriptsDeployDir, PluginsDeployDir, ManagedDir) are optional. You can also pass any of them on the command line: dotnet build -p:GameDir="..."
 -->
 <!--#endif -->
 <Project>
@@ -18,13 +18,15 @@
     <!--#endif -->
     <!--#if (!no-tutorial) -->
 
-    <!-- Hot reload: BepInEx ScriptEngine folder. The build copies the .dll and .pdb here. -->
+    <!-- Hot reload (recommended while developing): BepInEx ScriptEngine folder. The build copies the .dll and .pdb here. -->
     <!--#endif -->
     <ScriptsDeployDir>C:\Program Files (x86)\Steam\steamapps\common\MageQuit\BepInEx\scripts</ScriptsDeployDir>
     <!--#if (!no-tutorial) -->
 
-    <!-- Normal install: BepInEx plugins folder. The build copies the .dll to a folder named after your mod. -->
-    <!--#endif -->
+    <!-- Normal install: BepInEx plugins folder. The build copies the .dll to a folder named after your mod.
+    Use ScriptsDeployDir or PluginsDeployDir, not both: with both set BepInEx loads the mod twice.
     <PluginsDeployDir>C:\Program Files (x86)\Steam\steamapps\common\MageQuit\BepInEx\plugins</PluginsDeployDir>
+    -->
+    <!--#endif -->
   </PropertyGroup>
 </Project>
