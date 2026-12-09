@@ -41,4 +41,5 @@ if [ -f "$root/LICENSE" ]; then
 fi
 
 (cd "$stage" && "$py" -m zipfile -c "../MyMod-$version-BepInEx.zip" BepInEx)
+bash "$root/scripts/check-package.sh" "$zip" MyMod
 echo "Packaged $zip"

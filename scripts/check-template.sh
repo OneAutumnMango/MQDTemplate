@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# Usage: check-template.sh <scaffold-dir> <Name> <guid> <description>
-# Checks a mod scaffolded from this template (dotnet new mqd-mod --name <Name> --guid <guid> --modDescription <description>).
+# Usage: check-template.sh <scaffold-dir> <Name>
+# Checks a mod scaffolded from this template (dotnet new mqd-mod --name <Name> ...): the framework version agrees
+# and the tag check behaves. Placeholders, parameters and file layout are covered by the snapshot tests.
+# Further arguments (the old <guid> <description>) are accepted and ignored.
 # Prints one line per failed assertion and exits 1 at the end if any failed; exits 0 when all hold.
 set -uo pipefail
 
-dir="${1:?usage: check-template.sh <scaffold-dir> <Name> <guid> <description>}"
-name="${2:?usage: check-template.sh <scaffold-dir> <Name> <guid> <description>}"
-guid="${3:?usage: check-template.sh <scaffold-dir> <Name> <guid> <description>}"
-description="${4:?usage: check-template.sh <scaffold-dir> <Name> <guid> <description>}"
+dir="${1:?usage: check-template.sh <scaffold-dir> <Name>}"
+name="${2:?usage: check-template.sh <scaffold-dir> <Name>}"
 
 failed=0
 fail() { echo "FAIL: $*"; failed=1; }
@@ -18,27 +18,7 @@ if [ ! -d "$dir" ]; then
 fi
 dir="$(cd "$dir" && pwd)"
 
-# 1. No template placeholder survives the rename (build output and downloaded libs are skipped).
-left="$(grep -rIlE 'MyMod|com\.author\.mymod' "$dir" --exclude-dir=bin --exclude-dir=obj --exclude-dir=libs --exclude-dir=dist --exclude-dir=.git || true)"
-if [ -n "$left" ]; then
-  fail "placeholder MyMod or com.author.mymod still present in:"
-  echo "$left" | sed 's/^/  /'
-fi
-
-# 2. The --guid and --modDescription parameters were applied.
-if ! grep -qF "\"$guid\"" "$dir/$name/Plugin.cs" 2>/dev/null; then
-  fail "$name/Plugin.cs does not contain the GUID \"$guid\""
-fi
-if ! grep -qF "\"$description\"" "$dir/$name/Plugin.cs" 2>/dev/null; then
-  fail "$name/Plugin.cs does not contain the description \"$description\""
-fi
-
-# 3. Workflow files: the generated ones exist, the template's own self-test does not leak.
-[ -f "$dir/.github/workflows/ci.yml" ] || fail ".github/workflows/ci.yml is missing from the scaffold"
-[ -f "$dir/.github/workflows/release.yml" ] || fail ".github/workflows/release.yml is missing from the scaffold"
-[ ! -e "$dir/.github/workflows/template-test.yml" ] || fail ".github/workflows/template-test.yml leaked into the scaffold"
-
-# 4. The framework version agrees in the csproj, Plugin.cs and the mod README.
+# 1. The framework version agrees in the csproj, Plugin.cs and the mod README.
 csproj_v="$(sed -n 's|.*<MQDFrameworkVersion>\([^<]*\)</MQDFrameworkVersion>.*|\1|p' "$dir/$name/$name.csproj" 2>/dev/null | head -n 1 | tr -d '\r')"
 plugin_v="$(sed -n 's|.*\[BepInDependency("com.mqdframework.core", *"\([^"]*\)").*|\1|p' "$dir/$name/Plugin.cs" 2>/dev/null | head -n 1 | tr -d '\r')"
 readme_v="$(sed -n 's|.*MQDFramework.* \([0-9][0-9A-Za-z.+-]*\) or later.*|\1|p' "$dir/$name/README.md" 2>/dev/null | head -n 1 | tr -d '\r')"
@@ -51,7 +31,7 @@ if [ -n "$csproj_v" ] && [ -n "$plugin_v" ] && [ -n "$readme_v" ]; then
   fi
 fi
 
-# 5. The tag check accepts the plugin version and rejects a v-prefixed tag.
+# 2. The tag check accepts the plugin version and rejects a v-prefixed tag.
 if version="$(bash "$dir/scripts/plugin-version.sh" 2>&1)"; then
   bash "$dir/scripts/check-tag-version.sh" "$version" >/dev/null 2>&1 || fail "check-tag-version.sh rejected the plugin version '$version'"
   if bash "$dir/scripts/check-tag-version.sh" "v$version" >/dev/null 2>&1; then

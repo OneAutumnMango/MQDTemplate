@@ -14,6 +14,7 @@ packages/
 .vs/
 .idea/
 *.user
+Config.Build.user.props
 *.suo
 
 ## Framework DLLs (downloaded into libs/ by the build) and other binaries
