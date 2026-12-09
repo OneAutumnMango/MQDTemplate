@@ -10,6 +10,7 @@
 #   (f) ManagedDir that exists but holds no UnityEngine.dll: warning, stubs used, build succeeds
 #   (g) ScriptsDeployDir and PluginsDeployDir both set: "load the mod twice" warning, build succeeds
 #   (h) only one of the two deploy folders set: no such warning
+#   (i) no ManagedDir and a stray UnityEngine.dll in the project folder: stubs still referenced, LocalReferences empty
 # Prints one line per failed assertion and exits 1 at the end if any failed; exits 0 when all hold.
 set -uo pipefail
 
@@ -85,6 +86,15 @@ if grep -qF 'will load the mod twice' <<<"$out"; then fail "(h) double-load warn
 out="$(dotnet build "$sln" -c Release "-p:PluginsDeployDir=$(winpath "$tmp/plugins")" 2>&1)"; rc=$?
 [ "$rc" -eq 0 ] || { fail "(h) build with only PluginsDeployDir exited $rc"; echo "$out" | tail -20; }
 if grep -qF 'will load the mod twice' <<<"$out"; then fail "(h) double-load warning appeared with only PluginsDeployDir set"; fi
+
+# (i) an empty ManagedDir must not resolve 'UnityEngine.dll' against the project folder: a stray file there changes nothing.
+stray="$dir/$name/UnityEngine.dll"
+: > "$stray"
+out="$(dotnet msbuild "$csproj" -getItem:LocalReferences -getItem:PackageReference 2>&1)"; rc=$?
+rm -f "$stray"
+[ "$rc" -eq 0 ] || { fail "(i) msbuild evaluation with a stray UnityEngine.dll exited $rc"; echo "$out" | tail -20; }
+grep -qF 'UnityEngine.Modules' <<<"$out" || fail "(i) UnityEngine.Modules stubs dropped because of a UnityEngine.dll in the project folder"
+if grep -qF 'UnityEngine.dll' <<<"$out"; then fail "(i) a UnityEngine.dll in the project folder became a LocalReference"; fi
 
 if [ "$failed" -ne 0 ]; then exit 1; fi
 echo "OK"

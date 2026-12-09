@@ -61,7 +61,7 @@
     <ManagedDir>$([MSBuild]::NormalizeDirectory('$(ManagedDir)'))</ManagedDir>
   </PropertyGroup>
 
-  <ItemGroup Condition="!Exists('$(ManagedDir)UnityEngine.dll')">
+  <ItemGroup Condition="'$(ManagedDir)' == '' Or !Exists('$(ManagedDir)UnityEngine.dll')">
     <PackageReference
       Include="UnityEngine.Modules"
       Version="$(UnityVersion)"
@@ -70,7 +70,7 @@
     />
   </ItemGroup>
 
-  <ItemGroup Condition="Exists('$(ManagedDir)UnityEngine.dll')">
+  <ItemGroup Condition="'$(ManagedDir)' != '' And Exists('$(ManagedDir)UnityEngine.dll')">
     <LocalReferences
       Include="$(ManagedDir)*.dll"
       Exclude="$(ManagedDir)Assembly-CSharp.dll;$(ManagedDir)Mono*.dll;$(ManagedDir)netstandard.dll;$(ManagedDir)System*.dll;$(ManagedDir)mscorlib.dll"

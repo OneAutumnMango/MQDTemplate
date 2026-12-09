@@ -117,7 +117,7 @@
   <!--#if (!no-tutorial) -->
   <!-- Unity stubs, used unless ManagedDir points at a folder holding the game's own UnityEngine.dll (see Directory.Build.props). -->
   <!--#endif -->
-  <ItemGroup Condition="!Exists('$(ManagedDir)UnityEngine.dll')">
+  <ItemGroup Condition="'$(ManagedDir)' == '' Or !Exists('$(ManagedDir)UnityEngine.dll')">
     <PackageReference
       Include="UnityEngine.Modules"
       Version="$(UnityVersion)"
@@ -129,7 +129,7 @@
   <!--#if (!no-tutorial) -->
   <!-- The game's own DLLs, referenced in place (Private=false: never copied to your output). Runtime and BCL assemblies are skipped. -->
   <!--#endif -->
-  <ItemGroup Condition="Exists('$(ManagedDir)UnityEngine.dll')">
+  <ItemGroup Condition="'$(ManagedDir)' != '' And Exists('$(ManagedDir)UnityEngine.dll')">
     <!--#if (publicize) -->
     <!--#if (!no-tutorial) -->
     <!-- Assembly-CSharp is referenced separately below so BepInEx.AssemblyPublicizer can make its internal members accessible. -->
