@@ -10,6 +10,25 @@ permissions:
   contents: read
 
 jobs:
+  snapshots:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 9.0.x
+
+      - name: Run the snapshot tests
+        run: dotnet test tests/Template.Tests -c Release
+
   scaffold:
     runs-on: ${{ matrix.os }}
     strategy:
