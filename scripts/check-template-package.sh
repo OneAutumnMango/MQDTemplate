@@ -1,0 +1,181 @@
+#!/usr/bin/env bash
+# Usage: check-template-package.sh <nupkg> [<expected-version>]   (run from the repo root)
+# Checks the template package built from pack/MQDModding.MQDTemplate.csproj:
+#   1. the nuspec has the expected id, package type, license, readme, authors, repository url (and version, if given);
+#   2. nothing but package metadata, LICENSE, README.md and content/** is packed; no repo-only file leaked into
+#      content/ and the files a scaffold needs are there (this is the guard against drift between the csproj Exclude
+#      list and .template.config/template.json);
+#   3. the package installs into a throw-away template hive, scaffolds, and the scaffold has the same file list as
+#      the Default snapshot and passes scripts/check-template.sh.
+# Every dotnet new call uses --debug:custom-hive, so the global template install is never touched.
+# Prints one FAIL line per failed assertion and exits 1 at the end if any failed; prints OK and exits 0 otherwise.
+set -uo pipefail
+
+nupkg="${1:?usage: check-template-package.sh <nupkg> [<expected-version>]}"
+expected_version="${2:-}"
+
+if [ ! -f "$nupkg" ]; then
+  echo "FAIL: package not found: $nupkg"
+  exit 1
+fi
+
+if command -v python3 >/dev/null 2>&1; then
+  py=python3
+elif command -v python >/dev/null 2>&1; then
+  py=python
+else
+  echo "FAIL: python3 or python is required to inspect the package"
+  exit 1
+fi
+
+repo="$(pwd)"
+snapshot="$repo/tests/Template.Tests/Snapshots/Snapshot.Default.verified/mqd-mod"
+if [ ! -d "$snapshot" ] || [ ! -f "$repo/scripts/check-template.sh" ]; then
+  echo "FAIL: run this from the template repository root (missing the Default snapshot or scripts/check-template.sh)"
+  exit 1
+fi
+
+# Windows-style paths for dotnet and python (Git Bash and an MSYS2 python can disagree about absolute paths).
+native() { if command -v cygpath >/dev/null 2>&1; then cygpath -m "$1"; else echo "$1"; fi; }
+
+failed=0
+fail() { echo "FAIL: $*"; failed=1; }
+
+nupkg="$(cd "$(dirname "$nupkg")" && pwd)/$(basename "$nupkg")"
+
+# 1 and 2: package structure.
+structure="$("$py" - "$(native "$nupkg")" "$expected_version" <<'PY'
+import sys, zipfile, re
+import xml.etree.ElementTree as ET
+
+path, expected_version = sys.argv[1], sys.argv[2]
+problems = []
+def fail(msg):
+    problems.append(msg)
+
+try:
+    z = zipfile.ZipFile(path)
+except Exception as e:
+    print("FAIL: not a zip: %s" % e)
+    sys.exit(0)
+
+names = [n for n in z.namelist() if not n.endswith("/")]
+
+nuspecs = [n for n in names if "/" not in n and n.endswith(".nuspec")]
+if len(nuspecs) != 1:
+    fail("expected exactly one root .nuspec, found %d" % len(nuspecs))
+else:
+    root = ET.fromstring(z.read(nuspecs[0]))
+    def strip(tag): return tag.split("}")[-1]
+    meta = next((c for c in root if strip(c.tag) == "metadata"), None)
+    def find(tag):
+        return next((c for c in meta if strip(c.tag) == tag), None) if meta is not None else None
+    def text(tag):
+        e = find(tag)
+        return (e.text or "").strip() if e is not None else None
+    if meta is None:
+        fail("nuspec has no metadata element")
+    else:
+        if text("id") != "MQDModding.MQDTemplate":
+            fail("nuspec id is %r, expected MQDModding.MQDTemplate" % text("id"))
+        pt = find("packageTypes")
+        types = [c.get("name") for c in pt] if pt is not None else []
+        if "Template" not in types:
+            fail("nuspec packageType Template missing (found %r)" % types)
+        lic = find("license")
+        lic_ok = lic is not None and (
+            (lic.get("type") == "file" and (lic.text or "").strip() == "LICENSE")
+            or (lic.get("type") == "expression" and (lic.text or "").strip() == "MIT"))
+        if not lic_ok:
+            fail("nuspec license must be <license type=\"file\">LICENSE or type=\"expression\">MIT")
+        if text("readme") != "README.md":
+            fail("nuspec readme is %r, expected README.md" % text("readme"))
+        if text("authors") != "OneAutumnMango":
+            fail("nuspec authors is %r, expected OneAutumnMango" % text("authors"))
+        repo = find("repository")
+        if repo is None or repo.get("url") != "https://github.com/OneAutumnMango/MQDTemplate":
+            fail("nuspec repository url is %r, expected https://github.com/OneAutumnMango/MQDTemplate"
+                 % (repo.get("url") if repo is not None else None))
+        if expected_version and text("version") != expected_version:
+            fail("nuspec version is %r, expected %s" % (text("version"), expected_version))
+
+forbidden_prefixes = ["tests/", ".superpowers/", "pack/", "libs/", "dist/", ".git/"]
+forbidden_files = [
+    "scripts/check-template.sh", "scripts/check-game-refs.sh", "scripts/check-template-package.sh",
+    ".github/workflows/template-test.yml", ".github/workflows/publish.yml",
+    "LICENSE", "README.md", "Config.Build.user.props",
+]
+required = [
+    "content/.template.config/template.json", "content/MyMod/MyMod.csproj",
+    "content/.github/workflows/ci.yml", "content/.github/workflows/release.yml",
+    "content/scripts/package.sh", "content/scripts/check-package.sh",
+]
+
+for n in names:
+    if n in ("LICENSE", "README.md", "[Content_Types].xml", "_rels/.rels") or n in nuspecs:
+        continue
+    if n.startswith("package/services/metadata/core-properties/"):
+        continue
+    if not n.startswith("content/"):
+        fail("unexpected package entry outside content/: %s" % n)
+        continue
+    rel = n[len("content/"):]
+    if any(rel.startswith(p) for p in forbidden_prefixes):
+        fail("repo-only path packed into content/: %s" % rel)
+    if rel in forbidden_files:
+        fail("repo-only file packed into content/: %s" % rel)
+    parts = rel.split("/")
+    if "bin" in parts[:-1] or "obj" in parts[:-1]:
+        fail("build output packed into content/: %s" % rel)
+    if rel.endswith(".nupkg"):
+        fail("a .nupkg is packed into content/: %s" % rel)
+
+for r in required:
+    if r not in names:
+        fail("missing from package: %s" % r)
+for r in ("LICENSE", "README.md"):
+    if r not in names:
+        fail("missing from package: %s" % r)
+
+for p in problems:
+    print("FAIL: " + p)
+PY
+)"
+if [ -n "$structure" ]; then
+  failed=1
+  printf '%s\n' "$structure" | tr -d '\r'
+fi
+
+# 3: install into a throw-away hive, scaffold, compare with the Default snapshot, run check-template.sh.
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+hive="$(native "$tmp/hive")"
+scaf="$tmp/scaf"
+
+if ! install_out="$(dotnet new install "$(native "$nupkg")" --debug:custom-hive "$hive" 2>&1)"; then
+  fail "dotnet new install failed: $install_out"
+elif ! scaffold_out="$(dotnet new mqd-mod --name PkgScaf --guid com.test.pkgscaf --modDescription "Pkg test." -o "$(native "$scaf")" --debug:custom-hive "$hive" 2>&1)"; then
+  fail "dotnet new mqd-mod failed: $scaffold_out"
+else
+  listing='import os, sys
+root = sys.argv[1]
+out = []
+for d, _, files in os.walk(root):
+    for f in files:
+        out.append(os.path.relpath(os.path.join(d, f), root).replace(os.sep, "/"))
+print("\n".join(sorted(out)))'
+  actual="$("$py" -c "$listing" "$(native "$scaf")" | tr -d '\r')"
+  expected="$("$py" -c "$listing" "$(native "$snapshot")" | tr -d '\r' | sed 's/DefaultTest/PkgScaf/g' | LC_ALL=C sort)"
+  actual="$(printf '%s\n' "$actual" | LC_ALL=C sort)"
+  if [ "$actual" != "$expected" ]; then
+    fail "scaffold file list differs from the Default snapshot: $(diff <(printf '%s\n' "$expected") <(printf '%s\n' "$actual") | tr '\n' ' ')"
+  fi
+  if ! check_out="$(bash "$repo/scripts/check-template.sh" "$scaf" PkgScaf 2>&1)"; then
+    fail "check-template.sh failed on the scaffold: $check_out"
+  fi
+fi
+
+if [ "$failed" -eq 0 ]; then
+  echo "OK: $(basename "$nupkg") has the expected metadata and contents, installs and scaffolds like the snapshot"
+fi
+exit "$failed"

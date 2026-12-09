@@ -85,7 +85,12 @@ public sealed class TemplateSnapshotTests
                         f.StartsWith("tests/", StringComparison.Ordinal)
                         || f.Contains("/tests/", StringComparison.Ordinal)
                         || f.StartsWith(".superpowers/", StringComparison.Ordinal)
-                        || Path.GetFileName(f) is "check-template.sh" or "check-game-refs.sh"
+                        || f.StartsWith("pack/", StringComparison.Ordinal)
+                        || f == "LICENSE"
+                        || Path.GetFileName(f)
+                            is "check-template.sh"
+                                or "check-game-refs.sh"
+                                or "check-template-package.sh"
                     )
                     .ToList();
                 Assert.Empty(offenders);

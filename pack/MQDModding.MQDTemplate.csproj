@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Packs this repository as the MQDModding.MQDTemplate dotnet new template package. Nothing is compiled. -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <PackageType>Template</PackageType>
+    <PackageId>MQDModding.MQDTemplate</PackageId>
+    <Title>MQDFramework Mod template</Title>
+    <Description>A hot-reloadable BepInEx 5 mod template for the MQDFramework modding framework.</Description>
+    <Authors>OneAutumnMango</Authors>
+    <PackageTags>dotnet-new;template;bepinex;unity;modding;mqd</PackageTags>
+    <PackageLicenseFile>LICENSE</PackageLicenseFile>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <RepositoryUrl>https://github.com/OneAutumnMango/MQDTemplate</RepositoryUrl>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <IncludeContentInPack>true</IncludeContentInPack>
+    <ContentTargetFolders>content</ContentTargetFolders>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <NoDefaultExcludes>true</NoDefaultExcludes>
+    <NoWarn>$(NoWarn);NU5128;NU5110;NU5111</NoWarn>
+    <MinVerTagPrefix></MinVerTagPrefix>
+    <MinVerDefaultPreReleaseIdentifiers>preview.0</MinVerDefaultPreReleaseIdentifiers>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="MinVer" Version="6.0.0" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Everything in the repository except repo-only files. Keep in step with sources.exclude in
+         .template.config/template.json; scripts/check-template-package.sh fails when they drift apart. -->
+    <Content
+      Include="..\**\*"
+      Exclude="..\.git\**;..\.superpowers\**;..\tests\**;..\pack\**;..\libs\**;..\dist\**;..\**\bin\**;..\**\obj\**;..\LICENSE;..\README.md;..\.github\modernize\**;..\.github\workflows\template-test.yml;..\.github\workflows\publish.yml;..\scripts\check-template.sh;..\scripts\check-game-refs.sh;..\scripts\check-template-package.sh;..\Config.Build.user.props;..\*.nupkg"
+      PackagePath="content\%(RecursiveDir)%(Filename)%(Extension)"
+    />
+    <None Include="..\LICENSE" Pack="true" PackagePath="\" />
+    <None Include="..\README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+</Project>

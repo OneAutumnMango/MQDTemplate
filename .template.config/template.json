@@ -26,9 +26,12 @@
         ".github/workflows/template-test.yml",
         "scripts/check-template.sh",
         "scripts/check-game-refs.sh",
+        "scripts/check-template-package.sh",
         "Config.Build.user.props",
         "tests/**",
-        ".superpowers/**"
+        ".superpowers/**",
+        "pack/**",
+        "LICENSE"
       ]
     }
   ],
