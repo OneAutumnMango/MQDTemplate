@@ -261,8 +261,8 @@ release time.
 3. Tag the commit with the package version, exactly `X.Y.Z` with no `v` prefix, and push the tag:
 
    ```powershell
-   git tag 0.1.0
-   git push origin 0.1.0
+   git tag <X.Y.Z>
+   git push origin <X.Y.Z>
    ```
 
    MinVer uses the tag as the package version. A tag such as `1.0.0-rc1` would publish as a prerelease. A tag that is
@@ -319,7 +319,7 @@ touched.
 ```text
 MQDTemplate/
 ├── .template.config/template.json   template metadata, parameters and flags
-├── .gitattributes                   forces LF line endings for *.sh, *.template and LICENSE
+├── .gitattributes                   forces LF line endings for *.sh and *.template
 ├── .gitignore                       build output, libs/ (optional loose DLLs), dist/, *.nupkg, Config.Build.user.props (copied into every scaffold)
 ├── .config/dotnet-tools.json        pins CSharpier 1.3.0
 ├── .github/workflows/
@@ -329,6 +329,7 @@ MQDTemplate/
 │   └── publish.yml                  tests, pack and push of the NuGet package (this repository only, not scaffolded)
 ├── LICENSE                          MIT; packed at the root of the NuGet package, not copied into a scaffold
 ├── pack/
+│   ├── Directory.Build.props        stops the repository's Directory.Build.props from applying to the package project (this repository only, not scaffolded)
 │   └── MQDModding.MQDTemplate.csproj  the NuGet package project: package type Template, version from MinVer (this repository only, not scaffolded)
 ├── global.json                      pins the .NET SDK (9, roll forward to a later major)
 ├── Directory.Build.props            imports Config.Build.user.props, finds the game's Managed folder
@@ -346,6 +347,7 @@ MQDTemplate/
 ├── tests/                           this repository only, not scaffolded
 │   ├── .gitattributes               forces LF line endings for the snapshots
 │   ├── .gitignore                   ignores *.received folders
+│   ├── Directory.Build.props        stops the repository's Directory.Build.props from applying to the tests (this repository only, not scaffolded)
 │   └── Template.Tests/              snapshot tests
 │       └── Snapshots/               expected scaffold output, one *.verified folder per scenario
 └── MyMod/                           renamed to <Name>/

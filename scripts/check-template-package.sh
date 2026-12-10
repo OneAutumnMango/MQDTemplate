@@ -2,11 +2,14 @@
 # Usage: check-template-package.sh <nupkg> [<expected-version>]   (run from the repo root)
 # Checks the template package built from pack/MQDModding.MQDTemplate.csproj:
 #   1. the nuspec has the expected id, package type, license, readme, authors, repository url (and version, if given);
-#   2. nothing but package metadata, LICENSE, README.md and content/** is packed; no repo-only file leaked into
-#      content/ and the files a scaffold needs are there (this is the guard against drift between the csproj Exclude
-#      list and .template.config/template.json);
+#   2. nothing but package metadata, LICENSE, README.md and content/** is packed; no repo-only file (a deny list in
+#      this script), build output, .git entry or editor/OS leftover (.vs, .idea, .DS_Store, Thumbs.db, *.user, *~)
+#      leaked into content/ and the files a scaffold needs are there. This does not read the globs in
+#      .template.config/template.json (sources.exclude): drift between that list and the csproj Exclude list shows up
+#      only through the deny list here and through step 3;
 #   3. the package installs into a throw-away template hive, scaffolds, and the scaffold has the same file list as
-#      the Default snapshot and passes scripts/check-template.sh.
+#      the Default snapshot and passes scripts/check-template.sh (so a packed file that sources.exclude does not
+#      exclude, and that is not in the snapshot, fails here).
 # Every dotnet new call uses --debug:custom-hive, so the global template install is never touched.
 # Prints one FAIL line per failed assertion and exits 1 at the end if any failed; prints OK and exits 0 otherwise.
 set -uo pipefail
@@ -100,6 +103,8 @@ else:
             fail("nuspec version is %r, expected %s" % (text("version"), expected_version))
 
 forbidden_prefixes = ["tests/", ".superpowers/", "pack/", "libs/", "dist/", ".git/"]
+forbidden_dirs = [".git", ".vs", ".idea"]
+forbidden_names = [".git", ".DS_Store", "Thumbs.db"]
 forbidden_files = [
     "scripts/check-template.sh", "scripts/check-game-refs.sh", "scripts/check-template-package.sh",
     ".github/workflows/template-test.yml", ".github/workflows/publish.yml",
@@ -125,6 +130,10 @@ for n in names:
     if rel in forbidden_files:
         fail("repo-only file packed into content/: %s" % rel)
     parts = rel.split("/")
+    if parts[-1] in forbidden_names or any(p in forbidden_dirs for p in parts[:-1]):
+        fail("repo or editor/OS leftover packed into content/: %s" % rel)
+    if parts[-1].endswith(".user") or parts[-1].endswith("~"):
+        fail("per-user or backup file packed into content/: %s" % rel)
     if "bin" in parts[:-1] or "obj" in parts[:-1]:
         fail("build output packed into content/: %s" % rel)
     if rel.endswith(".nupkg"):

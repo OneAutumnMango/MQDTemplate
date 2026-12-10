@@ -1,6 +1,8 @@
 # Publishes the MQDModding.MQDTemplate template package to nuget.org.
 #
 # Trigger: pushing a tag of the form X.Y.Z (no "v" prefix; MinVer reads the package version from the tag).
+# Any tag matching ?*.?*.?* triggers it; a tag such as 1.0.0-rc1 publishes a prerelease; a tag that
+# is not X.Y.Z fails the version check before anything is pushed.
 # A manual run (workflow_dispatch) is a dry run: it runs the tests, packs and checks the package, uploads it as a
 # workflow artifact and never pushes.
 #
@@ -81,9 +83,10 @@ jobs:
             echo "push=true" >> "$GITHUB_OUTPUT"
           fi
 
-  # The only job that can mint a NuGet key. It checks out no code, uses only two actions (download-artifact and the login) and
-  # runs no repository scripts: it downloads the package the pack job checked, logs in to nuget.org with the run's
-  # OIDC token and pushes. (ubuntu-latest ships a .NET SDK, so no setup-dotnet here.)
+  # The only job that can mint a NuGet key. It checks out no code, uses only two actions
+  # (download-artifact and the login) and runs no repository scripts: it downloads the package the
+  # pack job checked, logs in to nuget.org with the run's OIDC token and pushes. (ubuntu-latest
+  # ships a .NET SDK, so no setup-dotnet here.)
   push:
     needs: [test, pack]
     if: startsWith(github.ref, 'refs/tags/') && needs.pack.outputs.push == 'true'

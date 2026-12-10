@@ -17,7 +17,7 @@ packages/
 Config.Build.user.props
 *.suo
 
-## Framework DLLs (downloaded into libs/ by the build) and other binaries
+## Loose framework DLLs (optional, see MQDLibsDir) and other binaries
 libs/
 *.dll
 *.pdb

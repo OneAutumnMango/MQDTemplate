@@ -27,11 +27,12 @@
 
   <ItemGroup>
     <!-- Everything in the repository except repo-only files. Keep in step with sources.exclude in
-         .template.config/template.json; scripts/check-template-package.sh fails when they drift apart. -->
+         .template.config/template.json; scripts/check-template-package.sh fails when a repo-only file or an
+         editor/OS leftover is packed, or when the scaffold differs from the Default snapshot. -->
     <Content
       Include="..\**\*"
-      Exclude="..\.git\**;..\.superpowers\**;..\tests\**;..\pack\**;..\libs\**;..\dist\**;..\**\bin\**;..\**\obj\**;..\LICENSE;..\README.md;..\.github\modernize\**;..\.github\workflows\template-test.yml;..\.github\workflows\publish.yml;..\scripts\check-template.sh;..\scripts\check-game-refs.sh;..\scripts\check-template-package.sh;..\Config.Build.user.props;..\*.nupkg"
-      PackagePath="content\%(RecursiveDir)%(Filename)%(Extension)"
+      Exclude="..\.git;..\.git\**;..\.superpowers\**;..\tests\**;..\pack\**;..\libs\**;..\dist\**;..\**\bin\**;..\**\obj\**;..\**\.vs\**;..\**\.idea\**;..\**\.DS_Store;..\**\Thumbs.db;..\**\*.user;..\**\*~;..\LICENSE;..\README.md;..\.github\modernize\**;..\.github\workflows\template-test.yml;..\.github\workflows\publish.yml;..\scripts\check-template.sh;..\scripts\check-game-refs.sh;..\scripts\check-template-package.sh;..\Config.Build.user.props;..\*.nupkg"
+      PackagePath="content\"
     />
     <None Include="..\LICENSE" Pack="true" PackagePath="\" />
     <None Include="..\README.md" Pack="true" PackagePath="\" />
