@@ -102,7 +102,7 @@ else:
         if expected_version and text("version") != expected_version:
             fail("nuspec version is %r, expected %s" % (text("version"), expected_version))
 
-forbidden_prefixes = ["tests/", ".superpowers/", "pack/", "libs/", "dist/", ".git/"]
+forbidden_prefixes = ["tests/", ".superpowers/", "pack/", "libs/", "dist/", "nupkg/", ".git/"]
 forbidden_dirs = [".git", ".vs", ".idea"]
 forbidden_names = [".git", ".DS_Store", "Thumbs.db"]
 forbidden_files = [
