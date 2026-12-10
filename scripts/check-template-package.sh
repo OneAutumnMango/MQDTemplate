@@ -2,8 +2,9 @@
 # Usage: check-template-package.sh <nupkg> [<expected-version>]   (run from the repo root)
 # Checks the template package built from pack/MQDModding.MQDTemplate.csproj:
 #   1. the nuspec has the expected id, package type, license, readme, authors, repository url (and version, if given);
-#   2. nothing but package metadata, LICENSE, README.md and content/** is packed; no repo-only file (a deny list in
-#      this script), build output, .git entry or editor/OS leftover (.vs, .idea, .DS_Store, Thumbs.db, *.user, *~)
+#   2. no entry name contains a backslash (a Windows-style PackagePath breaks the package on Linux); nothing but
+#      package metadata, LICENSE, README.md and content/** is packed; no repo-only file (a deny list in this script),
+#      build output, .git entry or editor/OS leftover (.vs, .idea, .DS_Store, Thumbs.db, *.user, *~)
 #      leaked into content/ and the files a scaffold needs are there. This does not read the globs in
 #      .template.config/template.json (sources.exclude): drift between that list and the csproj Exclude list shows up
 #      only through the deny list here and through step 3;
@@ -61,6 +62,12 @@ try:
 except Exception as e:
     print("FAIL: not a zip: %s" % e)
     sys.exit(0)
+
+# A backslash in an entry name means the package was built with Windows-style paths in PackagePath metadata: on Linux
+# NuGet then writes names like "content\MyMod\MyMod.csproj" and the template engine cannot read the package.
+for n in z.namelist():
+    if "\\" in n:
+        fail("package entry name contains a backslash (use forward slashes in PackagePath): %s" % n)
 
 names = [n for n in z.namelist() if not n.endswith("/")]
 
@@ -156,14 +163,28 @@ if [ -n "$structure" ]; then
 fi
 
 # 3: install into a throw-away hive, scaffold, compare with the Default snapshot, run check-template.sh.
-tmp="$(mktemp -d)"
+tmp="$(mktemp -d)" || tmp=""
+if [ -z "$tmp" ] || [ ! -d "$tmp" ] || [ "$tmp" = "/" ]; then
+  fail "could not create a temporary directory (mktemp -d gave '$tmp')"
+  exit 1
+fi
 trap 'rm -rf "$tmp"' EXIT
 hive="$(native "$tmp/hive")"
 scaf="$tmp/scaf"
+scaf_native="$(native "$scaf")"
+# Never let dotnet new scaffold into / or a relative path: both must be non-empty absolute paths under the temp dir.
+case "$hive" in
+  ?*/hive) ;;
+  *) fail "bad hive path '$hive'"; exit 1 ;;
+esac
+case "$scaf_native" in
+  /?*/scaf | [A-Za-z]:/?*/scaf) ;;
+  *) fail "bad scaffold path '$scaf_native' (expected an absolute path ending in /scaf)"; exit 1 ;;
+esac
 
 if ! install_out="$(dotnet new install "$(native "$nupkg")" --debug:custom-hive "$hive" 2>&1)"; then
   fail "dotnet new install failed: $install_out"
-elif ! scaffold_out="$(dotnet new mqd-mod --name PkgScaf --guid com.test.pkgscaf --modDescription "Pkg test." -o "$(native "$scaf")" --debug:custom-hive "$hive" 2>&1)"; then
+elif ! scaffold_out="$(dotnet new mqd-mod --name PkgScaf --guid com.test.pkgscaf --modDescription "Pkg test." -o "$scaf_native" --debug:custom-hive "$hive" 2>&1)"; then
   fail "dotnet new mqd-mod failed: $scaffold_out"
 else
   listing='import os, sys
@@ -173,7 +194,7 @@ for d, _, files in os.walk(root):
     for f in files:
         out.append(os.path.relpath(os.path.join(d, f), root).replace(os.sep, "/"))
 print("\n".join(sorted(out)))'
-  actual="$("$py" -c "$listing" "$(native "$scaf")" | tr -d '\r')"
+  actual="$("$py" -c "$listing" "$scaf_native" | tr -d '\r')"
   expected="$("$py" -c "$listing" "$(native "$snapshot")" | tr -d '\r' | sed 's/DefaultTest/PkgScaf/g' | LC_ALL=C sort)"
   actual="$(printf '%s\n' "$actual" | LC_ALL=C sort)"
   if [ "$actual" != "$expected" ]; then

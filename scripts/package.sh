@@ -29,7 +29,7 @@ zip="$outdir/MyMod-$version-BepInEx.zip"
 rm -f "$zip"
 
 # The staging folder lives inside <outdir> and the zip is addressed relatively: on Windows, Git Bash and an MSYS2
-# python can disagree about what /tmp means, so no absolute temp path is ever handed to python.
+# python can disagree about what the temp folder is, so no absolute temp path is ever handed to python.
 stage="$outdir/.stage"
 rm -rf "$stage"
 trap 'rm -rf "$stage"' EXIT
