@@ -6,9 +6,18 @@ This file is for the maintainers and contributors of this repository: how the te
 
 This section is for the maintainers of this repository. The template is published to nuget.org as the package
 `MQDModding.MQDTemplate` (package type Template). Its version is the git tag (MinVer), independent of the framework
-version. If `dotnet new install MQDModding.MQDTemplate` reports that the package was not found, no version has been
-published yet; the workflow was written and rehearsed locally before its first run on GitHub. The commands in
-[the README](README.md#install-the-template) work once a version is on nuget.org. The first tag is chosen at release time.
+version. Version 0.1.0 was published on 2026-12-10, and the commands in [the README](README.md#install-the-template)
+install it. Each later release is a new tag chosen at release time.
+
+**First run on GitHub (2026-12-10).** The workflows were written and rehearsed locally on Windows. Their first run on
+GitHub, in pull request 1 (`build`, `snapshots` and `scaffold` on Ubuntu and Windows, and `package`), found two
+Linux-only defects, both fixed in commit 72d2c08 before the release: a `/tmp` path in a scaffold comment that the
+snapshot verifier scrubs on Linux, and a backslash in the `PackagePath` of the pack project that produced a package
+with missing content on Linux. The tag `0.1.0` then ran `publish.yml` (run 48449505842): `test`, `pack` and `push`
+succeeded and `MQDModding.MQDTemplate 0.1.0` was pushed. The scaffold's own `Release` workflow failed at its tag check
+on that tag, as described below; it pushed nothing. Lesson: run a new workflow on GitHub (a pull request) on Linux and
+Windows before tagging. Not yet verified: the scaffold's `release.yml` publishing a GitHub release for a real mod tag.
+The README packed into 0.1.0 still says the package is not published yet; the next release carries the updated README.
 
 **Release steps.** Release the framework first, then:
 

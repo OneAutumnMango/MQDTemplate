@@ -18,8 +18,7 @@ Needs the [.NET SDK](https://dotnet.microsoft.com/download) (9.0 or later). Inst
 dotnet new install MQDModding.MQDTemplate
 ```
 
-If the command reports that the package was not found, it has not been published yet: install it from a clone
-instead, see [Install from a clone](https://oneautumnmango.github.io/MQDFramework/how-to/install-the-template-from-nuget.html#install-from-a-clone).
+Without access to nuget.org, install it from a clone instead, see [Install from a clone](https://oneautumnmango.github.io/MQDFramework/how-to/install-the-template-from-nuget.html#install-from-a-clone).
 
 ## Create a mod
 
