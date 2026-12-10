@@ -108,7 +108,7 @@ forbidden_names = [".git", ".DS_Store", "Thumbs.db"]
 forbidden_files = [
     "scripts/check-template.sh", "scripts/check-game-refs.sh", "scripts/check-template-package.sh",
     ".github/workflows/template-test.yml", ".github/workflows/publish.yml",
-    "LICENSE", "README.md", "Config.Build.user.props",
+    "LICENSE", "README.md", "CONTRIBUTING.md", "Config.Build.user.props",
 ]
 required = [
     "content/.template.config/template.json", "content/MyMod/MyMod.csproj",

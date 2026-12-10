@@ -33,7 +33,7 @@
          is packed, or when the scaffold differs from the Default snapshot. -->
     <Content
       Include="..\**\*"
-      Exclude="..\.git;..\.git\**;..\.superpowers\**;..\tests\**;..\pack\**;..\libs\**;..\dist\**;..\**\bin\**;..\**\obj\**;..\**\.vs\**;..\**\.idea\**;..\**\.DS_Store;..\**\Thumbs.db;..\**\*.user;..\**\*~;..\LICENSE;..\README.md;..\.github\modernize\**;..\.github\workflows\template-test.yml;..\.github\workflows\publish.yml;..\scripts\check-template.sh;..\scripts\check-game-refs.sh;..\scripts\check-template-package.sh;..\Config.Build.user.props;..\*.nupkg;..\nupkg\**;..\**\*.nupkg"
+      Exclude="..\.git;..\.git\**;..\.superpowers\**;..\tests\**;..\pack\**;..\libs\**;..\dist\**;..\**\bin\**;..\**\obj\**;..\**\.vs\**;..\**\.idea\**;..\**\.DS_Store;..\**\Thumbs.db;..\**\*.user;..\**\*~;..\LICENSE;..\README.md;..\CONTRIBUTING.md;..\.github\modernize\**;..\.github\workflows\template-test.yml;..\.github\workflows\publish.yml;..\scripts\check-template.sh;..\scripts\check-game-refs.sh;..\scripts\check-template-package.sh;..\Config.Build.user.props;..\*.nupkg;..\nupkg\**;..\**\*.nupkg"
       PackagePath="content\"
     />
     <None Include="..\LICENSE" Pack="true" PackagePath="\" />

@@ -89,6 +89,7 @@ public sealed class TemplateSnapshotTests
                         || f.StartsWith("nupkg/", StringComparison.Ordinal)
                         || f.EndsWith(".nupkg", StringComparison.Ordinal)
                         || f == "LICENSE"
+                        || f == "CONTRIBUTING.md"
                         || f == ".github/workflows/publish.yml"
                         || Path.GetFileName(f)
                             is "check-template.sh"

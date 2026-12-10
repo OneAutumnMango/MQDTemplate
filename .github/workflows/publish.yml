@@ -4,7 +4,7 @@
 # Any tag matching ?*.?*.?* triggers it; a tag such as 1.0.0-rc1 publishes a prerelease; a tag that is not a version
 # (X.Y.Z, optionally with a prerelease suffix such as -rc1) fails the version check before anything is pushed.
 # The scaffold's own release.yml (tag check against PluginVersion) starts on the same tags and is expected to fail;
-# see "Releasing the template" in README.md.
+# see "Releasing the template" in CONTRIBUTING.md.
 # A manual run (workflow_dispatch) is a dry run: it runs the tests, packs and checks the package, uploads it as a
 # workflow artifact and never pushes.
 #

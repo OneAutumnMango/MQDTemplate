@@ -20,6 +20,7 @@
         ".git/**",
         ".template.config/**",
         "README.md",
+        "CONTRIBUTING.md",
         "libs/**",
         "dist/**",
         ".github/modernize/**",
