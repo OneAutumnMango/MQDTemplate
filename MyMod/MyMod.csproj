@@ -17,7 +17,7 @@
 
     <!--#if (!no-tutorial) -->
     <!--
-      MQDFramework release to build against. It comes from NuGet (the MQDFramework package); change this
+      MQDFramework release to build against. It comes from NuGet (the MQDModding.MQDFramework package); change this
       number to move to a newer framework (and raise the [BepInDependency] version in Plugin.cs to match).
       To use loose DLLs instead, set MQDLibsDir (command line or Config.Build.user.props) to a folder that
       holds MQDFramework.dll and MQDFramework.Core.dll, with a trailing slash. It is empty by default.
@@ -183,7 +183,7 @@
     -->
     <!--#endif -->
     <PackageReference
-      Include="MQDFramework"
+      Include="MQDModding.MQDFramework"
       Version="$(MQDFrameworkVersion)"
       PrivateAssets="all"
       ExcludeAssets="runtime"

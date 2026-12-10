@@ -106,7 +106,7 @@
 
   <ItemGroup Condition="'$(MQDLibsDir)' == ''">
     <PackageReference
-      Include="MQDFramework"
+      Include="MQDModding.MQDFramework"
       Version="$(MQDFrameworkVersion)"
       PrivateAssets="all"
       ExcludeAssets="runtime"

@@ -154,7 +154,7 @@ The game's DLLs are never part of this repository or of a release zip.
 ## Framework package
 
 The mod compiles against `MQDFramework.dll` and `MQDFramework.Core.dll`, which come from the
-[MQDFramework NuGet package](https://www.nuget.org/packages/MQDFramework) through a `PackageReference` with
+[MQDModding.MQDFramework NuGet package](https://www.nuget.org/packages/MQDModding.MQDFramework) through a `PackageReference` with
 `ExcludeAssets="runtime"`: compile-time only, so nothing is copied into your output (BepInEx loads the runtime copy from
 `BepInEx/plugins/MQDFramework/`). The XML docs ship in the package for IntelliSense. Nothing to install by hand.
 

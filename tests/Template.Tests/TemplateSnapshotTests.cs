@@ -130,7 +130,7 @@ public sealed class TemplateSnapshotTests
                 Assert.DoesNotContain("FetchMQDFramework", text);
                 Assert.DoesNotContain("DownloadFile", text);
                 Assert.Contains(
-                    "<PackageReference Include=\"MQDFramework\" Version=\"$(MQDFrameworkVersion)\"",
+                    "<PackageReference Include=\"MQDModding.MQDFramework\" Version=\"$(MQDFrameworkVersion)\"",
                     normalised
                 );
                 Assert.Contains("HintPath>$(MQDLibsDir)MQDFramework.dll", text);
