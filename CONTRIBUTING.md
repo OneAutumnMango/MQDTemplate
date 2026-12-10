@@ -1,96 +1,10 @@
 # Contributing to the MQDFramework Mod Template
 
-This file is for the maintainers and contributors of this repository: how the template is released to NuGet, how the repository is laid out and how to test a change. To use the template, see the [README](README.md) and the [Mod template reference](https://oneautumnmango.github.io/MQDFramework/reference/mod-template.html).
+This file is for the maintainers and contributors of this repository: how the repository is laid out and how to test a change; the release procedure is on the framework site. To use the template, see the [README](README.md) and the [Mod template reference](https://oneautumnmango.github.io/MQDFramework/reference/mod-template.html).
 
 ## Releasing the template
 
-This section is for the maintainers of this repository. The template is published to nuget.org as the package
-`MQDModding.MQDTemplate` (package type Template). Its version is the git tag (MinVer), independent of the framework
-version. Version 0.1.0 was published on 2026-12-10, and the commands in [the README](README.md#install-the-template)
-install it. Each later release is a new tag chosen at release time.
-
-**First run on GitHub (2026-12-10).** The workflows were written and rehearsed locally on Windows. Their first run on
-GitHub, in pull request 1 (`build`, `snapshots` and `scaffold` on Ubuntu and Windows, and `package`), found two
-Linux-only defects, both fixed in commit 72d2c08 before the release: a `/tmp` path in a scaffold comment that the
-snapshot verifier scrubs on Linux, and a backslash in the `PackagePath` of the pack project that produced a package
-with missing content on Linux. The tag `0.1.0` then ran `publish.yml` (run 48449505842): `test`, `pack` and `push`
-succeeded and `MQDModding.MQDTemplate 0.1.0` was pushed. The scaffold's own `Release` workflow failed at its tag check
-on that tag, as described below; it pushed nothing. Lesson: run a new workflow on GitHub (a pull request) on Linux and
-Windows before tagging. Not yet verified: the scaffold's `release.yml` publishing a GitHub release for a real mod tag.
-The README packed into 0.1.0 still says the package is not published yet; the next release carries the updated README.
-
-**Release steps.** Release the framework first, then:
-
-1. Bump the framework pin to the new framework version, in the same three places as in
-   [Update the framework version](https://oneautumnmango.github.io/MQDFramework/reference/mod-template.html#update-the-framework-version), but in this repository: `MQDFrameworkVersion` in
-   `MyMod/MyMod.csproj`, the `[BepInDependency]` version in `MyMod/Plugin.cs` and the requirement line in
-   `MyMod/README.md`. Update the snapshots under `tests/Template.Tests/Snapshots` (see
-   [Contribute to this template](#contribute-to-this-template)) and run `dotnet test tests/Template.Tests -c Release`.
-2. Commit and push to `main`.
-3. Tag the commit with the package version, exactly `X.Y.Z` with no `v` prefix, and push the tag:
-
-   ```powershell
-   git tag <X.Y.Z>
-   git push origin <X.Y.Z>
-   ```
-
-   MinVer uses the tag as the package version. A tag such as `1.0.0-rc1` would publish as a prerelease. A tag that is
-   not a version (`X.Y.Z`, optionally with a prerelease suffix such as `-rc1`) fails the version check before anything
-   is pushed.
-
-   **The scaffold's `Release` workflow also starts on this tag.** This repository's root is also the scaffold, so the
-   `release.yml` that every scaffolded mod gets lives here too and triggers on the same `?*.?*.?*` tags as
-   `publish.yml`. Its tag check compares the tag with `PluginVersion` in `MyMod/Plugin.cs`, so a template tag makes the
-   `Release` run fail at that check. This is expected: ignore the red `Release` run. Never tag the template with the
-   scaffold's current `PluginVersion`: the check would then pass and that workflow would create a GitHub release with a
-   `MyMod-<version>-BepInEx.zip` attached. The failed run is harmless: it pushes nothing, and the package is published
-   only by `publish.yml`.
-
-**What `publish.yml` does.** It runs on a pushed tag matching `?*.?*.?*`, and on manual runs (`workflow_dispatch`).
-
-- Job `test` calls `template-test.yml`: the snapshot tests, the scaffold checks and the package check (its `package`
-  job uploads the artifact `template-package-ci`).
-- Job `pack` packs `pack/MQDModding.MQDTemplate.csproj`, runs `scripts/check-template-package.sh <nupkg> [<expected-version>]`
-  (on a tag it also checks that the package version equals the tag), uploads the package as the artifact
-  `template-package` and decides whether to push. It has `contents: read` only.
-- Job `push` runs only for a tag, when `NUGET_USER` is set, and runs in the `nuget` environment. It downloads the
-  `template-package` artifact, logs in with `NuGet/login@v1` (trusted publishing, an OIDC token exchanged for a
-  one-hour temporary key) and runs `dotnet nuget push --skip-duplicate`. It checks out no code and runs no repository
-  script. It is the only job with `id-token: write`.
-- A manual run tests, packs and checks only and never pushes. If `NUGET_USER` is not set, a tag run still tests, packs
-  and checks, prints a warning and does not push.
-- If only the `push` job fails, re-run that job: `--skip-duplicate` makes a re-run safe.
-
-**One-time setup for the first push.** There is no API key to create or store: the login action returns a temporary key
-for each run (the push step reads it from the login step's output, named `NUGET_API_KEY`).
-
-1. On nuget.org, add a trusted publishing policy for the package: owner `OneAutumnMango`, repository `MQDTemplate`,
-   workflow file `publish.yml`, environment `nuget`. The policy belongs to a nuget.org account that owns, or will own,
-   the package ID `MQDModding.MQDTemplate`.
-2. Add the repository secret `NUGET_USER`: the nuget.org profile name that owns the policy (not the email address).
-   It must be a repository secret, not a secret of the `nuget` environment. The `pack` job has no environment, so an
-   environment-only secret looks unset to it and nothing is pushed (only a warning is printed).
-3. Create the GitHub environment `nuget` (repository settings, Environments). GitHub creates an unprotected
-   environment the first time a workflow names it, so create it first and protect it:
-   - A deployment rule that limits the environment to tags matching `*.*.*` stops runs on a branch ref (a manual run,
-     or a workflow edited on a branch) from using the environment and its OIDC login. It does not stop someone with
-     write access from pushing a matching tag.
-   - A required reviewer on the environment is what gates tag runs. It is recommended.
-
-The framework repository uses the same setup with the repository `MQDFramework` and the workflow file `release.yml`;
-see [Release a new version](https://oneautumnmango.github.io/MQDFramework/how-to/release.html). Installing the
-published template is covered in
-[Install the template from NuGet](https://oneautumnmango.github.io/MQDFramework/how-to/install-the-template-from-nuget.html).
-
-To check the package locally, run in Git Bash from the root of this repository (it needs Python 3):
-
-```bash
-dotnet pack pack/MQDModding.MQDTemplate.csproj -c Release -o nupkg
-bash scripts/check-template-package.sh nupkg/MQDModding.MQDTemplate.*.nupkg
-```
-
-The check scaffolds a mod from the package with `--debug:custom-hive`, so the template installed on your machine is not
-touched.
+The template is released after the framework, by pushing an `X.Y.Z` tag that runs `publish.yml`. The steps, the workflow, the one-time trusted-publishing setup and the expected red `Release` run on a template tag are in [Release the template](https://oneautumnmango.github.io/MQDFramework/how-to/release-the-template.html).
 
 ## Template structure
 

@@ -44,8 +44,10 @@ dotnet build CoolMod.sln -c Release
 
 ## Contributing and releasing
 
-Template structure, tests and how the template is released to NuGet: see
+Template structure and tests: see
 [CONTRIBUTING.md](https://github.com/OneAutumnMango/MQDTemplate/blob/main/CONTRIBUTING.md).
+How the template is released to NuGet: see
+[Release the template](https://oneautumnmango.github.io/MQDFramework/how-to/release-the-template.html).
 
 ## License
 
