@@ -21,7 +21,7 @@ namespace DefaultTest
     /// <c>DefaultTestPlugin</c>, the description passed to <c>RegisterMod</c> and <see cref="ExpectedGameVersion"/>.
     /// </remarks>
     [BepInPlugin(PluginGuid, PluginName, PluginVersion)]
-    [BepInDependency("com.mqdframework.core", "0.2.0")]
+    [BepInDependency("com.mqdframework.core", "0.4.0")]
     public class DefaultTestPlugin : ReloadableMod
     {
         /// <summary>BepInEx plugin GUID. Must be globally unique (reverse-domain format). Keep it the same between builds.</summary>
@@ -54,6 +54,10 @@ namespace DefaultTest
 
             // Registers the mod with the framework and adds an overlay section (toggle key: F6 by default).
             RegisterMod(PluginName, "Default test.", DrawUI);
+
+            // Example: claims a content id so two mods cannot use the same one. A reload releases it again. It returns false
+            // and logs the reason when another mod already owns the id. Use one call per id your mod adds, and delete this one.
+            RegisterContent("item:" + PluginGuid + ".example");
 
             LoadExampleModule();
             Logger.LogInfo($"{PluginName} v{PluginVersion} ready.");

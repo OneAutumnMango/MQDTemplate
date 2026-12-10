@@ -8,7 +8,7 @@
     <BepInExVersion>5.4.21</BepInExVersion>
     <HarmonyXVersion>2.7.0</HarmonyXVersion>
 
-    <MQDFrameworkVersion>0.2.0</MQDFrameworkVersion>
+    <MQDFrameworkVersion>0.4.0</MQDFrameworkVersion>
 
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>

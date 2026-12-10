@@ -23,7 +23,7 @@
       holds MQDFramework.dll and MQDFramework.Core.dll, with a trailing slash. It is empty by default.
     -->
     <!--#endif -->
-    <MQDFrameworkVersion>0.2.0</MQDFrameworkVersion>
+    <MQDFrameworkVersion>0.4.0</MQDFrameworkVersion>
 
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
