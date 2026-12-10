@@ -32,7 +32,9 @@
         "tests/**",
         ".superpowers/**",
         "pack/**",
-        "LICENSE"
+        "LICENSE",
+        "nupkg/**",
+        "**/*.nupkg"
       ]
     }
   ],

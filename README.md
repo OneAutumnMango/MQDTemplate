@@ -15,7 +15,7 @@ tag, publishes a ready-to-upload zip as a GitHub release.
 Prerequisites: the [.NET SDK](https://dotnet.microsoft.com/download) (9.0 or later) and internet access (the template
 and, on the first build, the framework come from NuGet). Git is needed only to install the template from a clone.
 
-**1. Install the template (once).** Install it from NuGet, where it is published as `MQDModding.MQDTemplate`:
+**1. Install the template (once).** Install it from NuGet, package ID `MQDModding.MQDTemplate`:
 
 ```powershell
 dotnet new install MQDModding.MQDTemplate
@@ -34,8 +34,7 @@ dotnet new uninstall MQDModding.MQDTemplate
 ```
 
 The package is published by `publish.yml` when a version tag is pushed (see [Releasing the template](#releasing-the-template)).
-It has not been published yet and the workflow has not run on GitHub, so until the first version is on nuget.org the
-command reports that the package was not found; use the clone below instead.
+If the command reports that the package was not found, it has not been published yet: use the clone fallback below.
 
 **Fallback: install from a clone.** `dotnet new` cannot install straight from a Git URL, so clone the template
 repository and install the folder:
@@ -246,9 +245,9 @@ Change the version in three places, all to the same number:
 
 This section is for the maintainers of this repository. The template is published to nuget.org as the package
 `MQDModding.MQDTemplate` (package type Template). Its version is the git tag (MinVer), independent of the framework
-version. Nothing has been published yet and `publish.yml` has not run on GitHub: it was written and rehearsed locally.
-The commands in [Quick start](#quick-start) work once the first version is on nuget.org. The first tag is chosen at
-release time.
+version. If `dotnet new install MQDModding.MQDTemplate` reports that the package was not found, no version has been
+published yet; the workflow was written and rehearsed locally before its first run on GitHub. The commands in
+[Quick start](#quick-start) work once a version is on nuget.org. The first tag is chosen at release time.
 
 **Release steps.** Release the framework first, then:
 
@@ -266,7 +265,16 @@ release time.
    ```
 
    MinVer uses the tag as the package version. A tag such as `1.0.0-rc1` would publish as a prerelease. A tag that is
-   not `X.Y.Z` fails the version check before anything is pushed.
+   not a version (`X.Y.Z`, optionally with a prerelease suffix such as `-rc1`) fails the version check before anything
+   is pushed.
+
+   **The scaffold's `Release` workflow also starts on this tag.** This repository's root is also the scaffold, so the
+   `release.yml` that every scaffolded mod gets lives here too and triggers on the same `?*.?*.?*` tags as
+   `publish.yml`. Its tag check compares the tag with `PluginVersion` in `MyMod/Plugin.cs`, so a template tag makes the
+   `Release` run fail at that check. This is expected: ignore the red `Release` run. Never tag the template with the
+   scaffold's current `PluginVersion`: the check would then pass and that workflow would create a GitHub release with a
+   `MyMod-<version>-BepInEx.zip` attached. The failed run is harmless: it pushes nothing, and the package is published
+   only by `publish.yml`.
 
 **What `publish.yml` does.** It runs on a pushed tag matching `?*.?*.?*`, and on manual runs (`workflow_dispatch`).
 

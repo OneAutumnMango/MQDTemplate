@@ -86,6 +86,8 @@ public sealed class TemplateSnapshotTests
                         || f.Contains("/tests/", StringComparison.Ordinal)
                         || f.StartsWith(".superpowers/", StringComparison.Ordinal)
                         || f.StartsWith("pack/", StringComparison.Ordinal)
+                        || f.StartsWith("nupkg/", StringComparison.Ordinal)
+                        || f.EndsWith(".nupkg", StringComparison.Ordinal)
                         || f == "LICENSE"
                         || f == ".github/workflows/publish.yml"
                         || Path.GetFileName(f)
