@@ -1,0 +1,151 @@
+﻿<Project Sdk="Microsoft.NET.Sdk" TreatAsLocalProperty="ManagedDir">
+  <PropertyGroup>
+    <RootNamespace>AllFlagsTest</RootNamespace>
+    <AssemblyName>AllFlagsTest</AssemblyName>
+
+    <TargetFramework>net472</TargetFramework>
+    <UnityVersion>2018.4.0</UnityVersion>
+    <BepInExVersion>5.4.21</BepInExVersion>
+    <HarmonyXVersion>2.7.0</HarmonyXVersion>
+
+    <MQDFrameworkVersion>0.2.0</MQDFrameworkVersion>
+
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);1591</NoWarn>
+    <IsPackable>true</IsPackable>
+    <PackageId>$(AssemblyName)</PackageId>
+    <Authors></Authors>
+    <Description></Description>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <RepositoryUrl></RepositoryUrl>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="/" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference
+      Include="BepInEx.Core"
+      Version="$(BepInExVersion)"
+      PrivateAssets="all"
+      ExcludeAssets="runtime"
+    />
+    <PackageReference
+      Include="HarmonyX"
+      Version="$(HarmonyXVersion)"
+      PrivateAssets="all"
+      ExcludeAssets="runtime"
+    />
+    <PackageReference
+      Include="Microsoft.NETFramework.ReferenceAssemblies"
+      Version="1.0.3"
+      PrivateAssets="all"
+    />
+    <PackageReference Include="PolySharp" Version="1.15.0" PrivateAssets="all" />
+    <PackageReference Include="BepInEx.Analyzers" Version="1.*" PrivateAssets="all" />
+    <PackageReference
+      Include="BepInEx.AssemblyPublicizer.MSBuild"
+      Version="0.4.3"
+      PrivateAssets="all"
+      ExcludeAssets="runtime"
+    />
+  </ItemGroup>
+
+  <PropertyGroup Condition="'$(ManagedDir)' != ''">
+    <ManagedDir>$([MSBuild]::NormalizeDirectory('$(ManagedDir)'))</ManagedDir>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(ManagedDir)' == '' Or !Exists('$(ManagedDir)UnityEngine.dll')">
+    <PackageReference
+      Include="UnityEngine.Modules"
+      Version="$(UnityVersion)"
+      PrivateAssets="all"
+      ExcludeAssets="runtime"
+    />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(ManagedDir)' != '' And Exists('$(ManagedDir)UnityEngine.dll')">
+    <LocalReferences
+      Include="$(ManagedDir)*.dll"
+      Exclude="$(ManagedDir)Assembly-CSharp.dll;$(ManagedDir)Mono*.dll;$(ManagedDir)netstandard.dll;$(ManagedDir)System*.dll;$(ManagedDir)mscorlib.dll"
+    />
+    <Reference Include="$(ManagedDir)Assembly-CSharp.dll" Private="false" Publicize="true" />
+    <Reference Include="@(LocalReferences)" Private="false" />
+  </ItemGroup>
+
+  <Target Name="WarnGameDir" BeforeTargets="ResolveAssemblyReferences">
+    <Warning
+      Condition="'$(GameDir)' != '' And '$(ManagedDir)' == '' And '$(MQDManagedAmbiguous)' != 'true'"
+      Text="GameDir is set but no *_Data/Managed folder was found under it; building against the UnityEngine.Modules stubs."
+    />
+    <Warning
+      Condition="'$(ManagedDir)' != '' And !Exists('$(ManagedDir)')"
+      Text="ManagedDir is set but the folder does not exist; building against the UnityEngine.Modules stubs."
+    />
+    <Warning
+      Condition="'$(ManagedDir)' != '' And Exists('$(ManagedDir)') And !Exists('$(ManagedDir)UnityEngine.dll')"
+      Text="ManagedDir exists but contains no UnityEngine.dll; building against the UnityEngine.Modules stubs."
+    />
+    <Warning
+      Condition="'$(MQDManagedAmbiguous)' == 'true'"
+      Text="GameDir contains more than one *_Data/Managed folder; set ManagedDir explicitly. Building against the UnityEngine.Modules stubs."
+    />
+    <Warning
+      Condition="'$(MQDLibsDir)' != '' And !Exists('$(MQDLibsDir)MQDFramework.dll')"
+      Text="MQDLibsDir is set but MQDFramework.dll was not found in it."
+    />
+    <Warning
+      Condition="'$(ScriptsDeployDir)' != '' And '$(PluginsDeployDir)' != ''"
+      Text="Both ScriptsDeployDir and PluginsDeployDir are set; BepInEx will load the mod twice. Set only one."
+    />
+  </Target>
+
+  <ItemGroup Condition="'$(MQDLibsDir)' == ''">
+    <PackageReference
+      Include="MQDModding.MQDFramework"
+      Version="$(MQDFrameworkVersion)"
+      PrivateAssets="all"
+      ExcludeAssets="runtime"
+    />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(MQDLibsDir)' != ''">
+    <Reference Include="MQDFramework">
+      <HintPath>$(MQDLibsDir)MQDFramework.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="MQDFramework.Core">
+      <HintPath>$(MQDLibsDir)MQDFramework.Core.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+  <Target
+    Name="DeployToScripts"
+    AfterTargets="Build"
+    Condition="'$(ScriptsDeployDir)' != '' And Exists('$(ScriptsDeployDir)')"
+  >
+    <Copy
+      SourceFiles="$(TargetPath);$(TargetDir)$(TargetName).pdb"
+      DestinationFolder="$(ScriptsDeployDir)"
+    />
+    <Message Importance="high" Text="[$(AssemblyName)] Deployed to $(ScriptsDeployDir)" />
+  </Target>
+
+  <Target
+    Name="DeployToPlugins"
+    AfterTargets="Build"
+    Condition="'$(PluginsDeployDir)' != '' And Exists('$(PluginsDeployDir)')"
+  >
+    <MakeDir Directories="$(PluginsDeployDir)\$(AssemblyName)" />
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(PluginsDeployDir)\$(AssemblyName)" />
+    <Message
+      Importance="high"
+      Text="[$(AssemblyName)] Deployed to $(PluginsDeployDir)\$(AssemblyName)"
+    />
+  </Target>
+</Project>

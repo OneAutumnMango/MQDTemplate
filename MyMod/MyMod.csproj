@@ -1,57 +1,203 @@
-<Project Sdk="Microsoft.NET.Sdk">
-
+<Project Sdk="Microsoft.NET.Sdk" TreatAsLocalProperty="ManagedDir">
   <PropertyGroup>
     <RootNamespace>MyMod</RootNamespace>
     <AssemblyName>MyMod</AssemblyName>
 
+    <!--#if (!no-tutorial) -->
     <!--
       net472, not netstandard: a Unity 2018.4 game may ship no netstandard.dll, and then a netstandard
       build cannot load. When the real game's Unity version and runtime profile are known, change the
       two values below (UnityVersion picks the UnityEngine.Modules stubs).
     -->
+    <!--#endif -->
     <TargetFramework>net472</TargetFramework>
     <UnityVersion>2018.4.0</UnityVersion>
     <BepInExVersion>5.4.21</BepInExVersion>
     <HarmonyXVersion>2.7.0</HarmonyXVersion>
 
+    <!--#if (!no-tutorial) -->
     <!--
-      MQDFramework release to build against. The build downloads its DLLs from the GitHub release into
-      libs/<version>/ on first use; change this number to move to a newer framework (and raise the
-      [BepInDependency] version in Plugin.cs to match). To use your own copy of the DLLs instead, point
-      MQDLibsDir at a folder that already holds them (for example in MyMod.csproj.user).
+      MQDFramework release to build against. It comes from NuGet (the MQDModding.MQDFramework package); change this
+      number to move to a newer framework (and raise the [BepInDependency] version in Plugin.cs to match).
+      To use loose DLLs instead, set MQDLibsDir (command line or Config.Build.user.props) to a folder that
+      holds MQDFramework.dll and MQDFramework.Core.dll, with a trailing slash. It is empty by default.
     -->
-    <MQDFrameworkVersion>0.1.2</MQDFrameworkVersion>
-    <MQDLibsDir Condition="'$(MQDLibsDir)' == ''">$(MSBuildThisFileDirectory)..\libs\$(MQDFrameworkVersion)\</MQDLibsDir>
+    <!--#endif -->
+    <MQDFrameworkVersion>0.2.0</MQDFrameworkVersion>
 
     <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <NoWarn>$(NoWarn);1591</NoWarn>
+    <!--#if (library) -->
+    <!--#if (!no-tutorial) -->
+    <!-- Library metadata for a NuGet package. Fill in Authors, Description and RepositoryUrl before packing. This only adds metadata; nothing is packed or published by the build. -->
+    <!--#endif -->
+    <IsPackable>true</IsPackable>
+    <PackageId>$(AssemblyName)</PackageId>
+    <Authors></Authors>
+    <Description></Description>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <RepositoryUrl></RepositoryUrl>
+    <!--#else -->
+    <IsPackable>false</IsPackable>
+    <!--#endif -->
+    <!--#if (!no-tutorial) -->
 
     <!--
-      Optional per-machine deploy folders. Prefer a gitignored MyMod.csproj.user file:
-        <Project><PropertyGroup>
-          <ScriptsDeployDir>C:\...\MQD\BepInEx\scripts</ScriptsDeployDir>
-        </PropertyGroup></Project>
+      Per-machine deploy folders (ScriptsDeployDir, PluginsDeployDir) and GameDir are set in the gitignored
+      Config.Build.user.props at the solution root (see Config.Build.user.props.template), or on the command line.
       ScriptsDeployDir: hot reload through BepInEx ScriptEngine (copies the .dll and the .pdb).
       PluginsDeployDir: a normal plugin install (copies the .dll only).
     -->
+    <!--#endif -->
   </PropertyGroup>
 
+  <!--#if (library) -->
   <ItemGroup>
-    <!-- Compile-time stubs only; the game and BepInEx provide the real assemblies at runtime. -->
-    <PackageReference Include="BepInEx.Core" Version="$(BepInExVersion)" PrivateAssets="all" ExcludeAssets="runtime" />
-    <PackageReference Include="HarmonyX" Version="$(HarmonyXVersion)" PrivateAssets="all" ExcludeAssets="runtime" />
-    <PackageReference Include="UnityEngine.Modules" Version="$(UnityVersion)" PrivateAssets="all" ExcludeAssets="runtime" />
-    <!-- Lets net472 projects build on machines without the .NET Framework targeting pack (for example Linux CI). -->
-    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+    <None Include="README.md" Pack="true" PackagePath="/" />
   </ItemGroup>
 
+  <!--#endif -->
   <ItemGroup>
+    <!--#if (!no-tutorial) -->
+    <!-- Compile-time stubs only; the game and BepInEx provide the real assemblies at runtime. -->
+    <!--#endif -->
+    <PackageReference
+      Include="BepInEx.Core"
+      Version="$(BepInExVersion)"
+      PrivateAssets="all"
+      ExcludeAssets="runtime"
+    />
+    <PackageReference
+      Include="HarmonyX"
+      Version="$(HarmonyXVersion)"
+      PrivateAssets="all"
+      ExcludeAssets="runtime"
+    />
+    <!--#if (!no-tutorial) -->
+    <!-- Lets net472 projects build on machines without the .NET Framework targeting pack (for example Linux CI). -->
+    <!--#endif -->
+    <PackageReference
+      Include="Microsoft.NETFramework.ReferenceAssemblies"
+      Version="1.0.3"
+      PrivateAssets="all"
+    />
+    <!--#if (!no-tutorial) -->
+    <!-- Polyfills newer C# language features (nullable attributes, init, records) on net472. -->
+    <!--#endif -->
+    <PackageReference Include="PolySharp" Version="1.15.0" PrivateAssets="all" />
+    <!--#if (!no-tutorial) -->
+    <!-- BepInEx plugin analyzers: flag a malformed [BepInPlugin] GUID or version at compile time. -->
+    <!--#endif -->
+    <PackageReference Include="BepInEx.Analyzers" Version="1.*" PrivateAssets="all" />
+    <!--#if (publicize) -->
+    <!--#if (!no-tutorial) -->
+    <!-- Publicizes the game assembly marked Publicize="true" below; has no effect without a resolved ManagedDir. -->
+    <!--#endif -->
+    <PackageReference
+      Include="BepInEx.AssemblyPublicizer.MSBuild"
+      Version="0.4.3"
+      PrivateAssets="all"
+      ExcludeAssets="runtime"
+    />
+    <!--#endif -->
+  </ItemGroup>
+
+  <!--#if (!no-tutorial) -->
+  <!-- Accept ManagedDir with or without a trailing slash, and with mixed separators (TreatAsLocalProperty on <Project> lets this override -p:ManagedDir). -->
+  <!--#endif -->
+  <PropertyGroup Condition="'$(ManagedDir)' != ''">
+    <ManagedDir>$([MSBuild]::NormalizeDirectory('$(ManagedDir)'))</ManagedDir>
+  </PropertyGroup>
+
+  <!--#if (!no-tutorial) -->
+  <!-- Unity stubs, used unless ManagedDir points at a folder holding the game's own UnityEngine.dll (see Directory.Build.props). -->
+  <!--#endif -->
+  <ItemGroup Condition="'$(ManagedDir)' == '' Or !Exists('$(ManagedDir)UnityEngine.dll')">
+    <PackageReference
+      Include="UnityEngine.Modules"
+      Version="$(UnityVersion)"
+      PrivateAssets="all"
+      ExcludeAssets="runtime"
+    />
+  </ItemGroup>
+
+  <!--#if (!no-tutorial) -->
+  <!-- The game's own DLLs, referenced in place (Private=false: never copied to your output). Runtime and BCL assemblies are skipped. -->
+  <!--#endif -->
+  <ItemGroup Condition="'$(ManagedDir)' != '' And Exists('$(ManagedDir)UnityEngine.dll')">
+    <!--#if (publicize) -->
+    <!--#if (!no-tutorial) -->
+    <!-- Assembly-CSharp is referenced separately below so BepInEx.AssemblyPublicizer can make its internal members accessible. -->
+    <!--#endif -->
+    <LocalReferences
+      Include="$(ManagedDir)*.dll"
+      Exclude="$(ManagedDir)Assembly-CSharp.dll;$(ManagedDir)Mono*.dll;$(ManagedDir)netstandard.dll;$(ManagedDir)System*.dll;$(ManagedDir)mscorlib.dll"
+    />
+    <Reference Include="$(ManagedDir)Assembly-CSharp.dll" Private="false" Publicize="true" />
+    <!--#else -->
+    <LocalReferences
+      Include="$(ManagedDir)*.dll"
+      Exclude="$(ManagedDir)Mono*.dll;$(ManagedDir)netstandard.dll;$(ManagedDir)System*.dll;$(ManagedDir)mscorlib.dll"
+    />
+    <!--#endif -->
+    <Reference Include="@(LocalReferences)" Private="false" />
+  </ItemGroup>
+
+  <Target Name="WarnGameDir" BeforeTargets="ResolveAssemblyReferences">
+    <Warning
+      Condition="'$(GameDir)' != '' And '$(ManagedDir)' == '' And '$(MQDManagedAmbiguous)' != 'true'"
+      Text="GameDir is set but no *_Data/Managed folder was found under it; building against the UnityEngine.Modules stubs."
+    />
+    <Warning
+      Condition="'$(ManagedDir)' != '' And !Exists('$(ManagedDir)')"
+      Text="ManagedDir is set but the folder does not exist; building against the UnityEngine.Modules stubs."
+    />
+    <Warning
+      Condition="'$(ManagedDir)' != '' And Exists('$(ManagedDir)') And !Exists('$(ManagedDir)UnityEngine.dll')"
+      Text="ManagedDir exists but contains no UnityEngine.dll; building against the UnityEngine.Modules stubs."
+    />
+    <Warning
+      Condition="'$(MQDManagedAmbiguous)' == 'true'"
+      Text="GameDir contains more than one *_Data/Managed folder; set ManagedDir explicitly. Building against the UnityEngine.Modules stubs."
+    />
+    <Warning
+      Condition="'$(MQDLibsDir)' != '' And !Exists('$(MQDLibsDir)MQDFramework.dll')"
+      Text="MQDLibsDir is set but MQDFramework.dll was not found in it."
+    />
+    <Warning
+      Condition="'$(ScriptsDeployDir)' != '' And '$(PluginsDeployDir)' != ''"
+      Text="Both ScriptsDeployDir and PluginsDeployDir are set; BepInEx will load the mod twice. Set only one."
+    />
+  </Target>
+
+  <ItemGroup Condition="'$(MQDLibsDir)' == ''">
+    <!--#if (!no-tutorial) -->
     <!--
-      MQDFramework, referenced from libs/<version>/ (fetched by the FetchMQDFramework target below).
+      MQDFramework from NuGet, compile-time only (ExcludeAssets="runtime"): the dependency carries no
+      assemblies into your output. BepInEx loads the runtime copy from BepInEx/plugins/MQDFramework/;
+      a second copy causes assembly conflicts. PrivateAssets="all" keeps it out of a library mod's
+      own package dependencies.
+    -->
+    <!--#endif -->
+    <PackageReference
+      Include="MQDModding.MQDFramework"
+      Version="$(MQDFrameworkVersion)"
+      PrivateAssets="all"
+      ExcludeAssets="runtime"
+    />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(MQDLibsDir)' != ''">
+    <!--#if (!no-tutorial) -->
+    <!--
+      MQDLibsDir is set: MQDFramework is referenced from that folder of loose DLLs instead of NuGet.
       Private=false: do not copy these into your mod's output. BepInEx loads them from
       BepInEx/plugins/MQDFramework/ at runtime; a second copy causes assembly conflicts.
     -->
+    <!--#endif -->
     <Reference Include="MQDFramework">
       <HintPath>$(MQDLibsDir)MQDFramework.dll</HintPath>
       <Private>false</Private>
@@ -62,30 +208,34 @@
     </Reference>
   </ItemGroup>
 
-  <!-- Downloads the framework DLLs (and their XML docs, for IntelliSense) once, when libs/<version>/ is missing them. -->
-  <Target Name="FetchMQDFramework" BeforeTargets="ResolveAssemblyReferences" Condition="!Exists('$(MQDLibsDir)MQDFramework.dll') Or !Exists('$(MQDLibsDir)MQDFramework.Core.dll')">
-    <PropertyGroup>
-      <MQDReleaseUrl>https://github.com/OneAutumnMango/MQDFramework/releases/download/$(MQDFrameworkVersion)</MQDReleaseUrl>
-    </PropertyGroup>
-    <MakeDir Directories="$(MQDLibsDir)" />
-    <Message Importance="high" Text="[$(AssemblyName)] Downloading MQDFramework $(MQDFrameworkVersion) into $(MQDLibsDir)" />
-    <DownloadFile SourceUrl="$(MQDReleaseUrl)/MQDFramework.dll" DestinationFolder="$(MQDLibsDir)" Retries="3" />
-    <DownloadFile SourceUrl="$(MQDReleaseUrl)/MQDFramework.Core.dll" DestinationFolder="$(MQDLibsDir)" Retries="3" />
-    <DownloadFile SourceUrl="$(MQDReleaseUrl)/MQDFramework.xml" DestinationFolder="$(MQDLibsDir)" Retries="3" ContinueOnError="true" />
-    <DownloadFile SourceUrl="$(MQDReleaseUrl)/MQDFramework.Core.xml" DestinationFolder="$(MQDLibsDir)" Retries="3" ContinueOnError="true" />
-  </Target>
-
+  <!--#if (!no-tutorial) -->
   <!-- Hot reload deploy: ScriptEngine fails to load a DLL that has no .pdb next to it, so both files are copied. -->
-  <Target Name="DeployToScripts" AfterTargets="Build" Condition="'$(ScriptsDeployDir)' != '' And Exists('$(ScriptsDeployDir)')">
-    <Copy SourceFiles="$(TargetPath);$(TargetDir)$(TargetName).pdb" DestinationFolder="$(ScriptsDeployDir)" />
+  <!--#endif -->
+  <Target
+    Name="DeployToScripts"
+    AfterTargets="Build"
+    Condition="'$(ScriptsDeployDir)' != '' And Exists('$(ScriptsDeployDir)')"
+  >
+    <Copy
+      SourceFiles="$(TargetPath);$(TargetDir)$(TargetName).pdb"
+      DestinationFolder="$(ScriptsDeployDir)"
+    />
     <Message Importance="high" Text="[$(AssemblyName)] Deployed to $(ScriptsDeployDir)" />
   </Target>
 
+  <!--#if (!no-tutorial) -->
   <!-- Normal plugin deploy: BepInEx/plugins/<AssemblyName>/<AssemblyName>.dll -->
-  <Target Name="DeployToPlugins" AfterTargets="Build" Condition="'$(PluginsDeployDir)' != '' And Exists('$(PluginsDeployDir)')">
+  <!--#endif -->
+  <Target
+    Name="DeployToPlugins"
+    AfterTargets="Build"
+    Condition="'$(PluginsDeployDir)' != '' And Exists('$(PluginsDeployDir)')"
+  >
     <MakeDir Directories="$(PluginsDeployDir)\$(AssemblyName)" />
     <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(PluginsDeployDir)\$(AssemblyName)" />
-    <Message Importance="high" Text="[$(AssemblyName)] Deployed to $(PluginsDeployDir)\$(AssemblyName)" />
+    <Message
+      Importance="high"
+      Text="[$(AssemblyName)] Deployed to $(PluginsDeployDir)\$(AssemblyName)"
+    />
   </Target>
-
 </Project>

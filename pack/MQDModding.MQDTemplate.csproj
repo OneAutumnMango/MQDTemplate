@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Packs this repository as the MQDModding.MQDTemplate dotnet new template package. Nothing is compiled. -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <PackageType>Template</PackageType>
+    <PackageId>MQDModding.MQDTemplate</PackageId>
+    <Title>MQDFramework Mod template</Title>
+    <Description>A hot-reloadable BepInEx 5 mod template for the MQDFramework modding framework.</Description>
+    <Authors>OneAutumnMango</Authors>
+    <PackageTags>dotnet-new;template;bepinex;unity;modding;mqd</PackageTags>
+    <PackageLicenseFile>LICENSE</PackageLicenseFile>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <RepositoryUrl>https://github.com/OneAutumnMango/MQDTemplate</RepositoryUrl>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <IncludeContentInPack>true</IncludeContentInPack>
+    <ContentTargetFolders>content</ContentTargetFolders>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <NoDefaultExcludes>true</NoDefaultExcludes>
+    <NoWarn>$(NoWarn);NU5128;NU5110;NU5111</NoWarn>
+    <MinVerTagPrefix></MinVerTagPrefix>
+    <MinVerDefaultPreReleaseIdentifiers>preview.0</MinVerDefaultPreReleaseIdentifiers>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="MinVer" Version="6.0.0" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Everything in the repository except repo-only files. The Exclude list is sources.exclude from
+         .template.config/template.json plus editor/OS leftovers and build output (including a nupkg folder and any
+         .nupkg, so packing twice into <repo>/nupkg does not pack the old package into the new one). Keep it in step
+         with sources.exclude; scripts/check-template-package.sh fails when a repo-only file or an editor/OS leftover
+         is packed, or when the scaffold differs from the Default snapshot. -->
+    <Content
+      Include="..\**\*"
+      Exclude="..\.git;..\.git\**;..\.superpowers\**;..\tests\**;..\pack\**;..\libs\**;..\dist\**;..\**\bin\**;..\**\obj\**;..\**\.vs\**;..\**\.idea\**;..\**\.DS_Store;..\**\Thumbs.db;..\**\*.user;..\**\*~;..\LICENSE;..\README.md;..\CONTRIBUTING.md;..\.github\modernize\**;..\.github\workflows\template-test.yml;..\.github\workflows\publish.yml;..\scripts\check-template.sh;..\scripts\check-game-refs.sh;..\scripts\check-template-package.sh;..\Config.Build.user.props;..\*.nupkg;..\nupkg\**;..\**\*.nupkg"
+      PackagePath="content/"
+    />
+    <None Include="..\LICENSE" Pack="true" PackagePath="" />
+    <None Include="..\README.md" Pack="true" PackagePath="" />
+  </ItemGroup>
+</Project>

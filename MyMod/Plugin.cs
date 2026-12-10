@@ -5,10 +5,14 @@ using MQDFramework;
 using MQDFramework.Helpers;
 using MQDFramework.Reload;
 using MQDFramework.UI;
-using MyMod.Patches;
 
 namespace MyMod
 {
+    //#if (!no-tutorial)
+    // Inside the namespace so the formatter's using-sort does not depend on the mod's name.
+    //#endif
+    using MyMod.Patches;
+
     /// <summary>
     /// BepInEx plugin entry point for MyMod. It derives from <see cref="ReloadableMod"/>, so BepInEx
     /// ScriptEngine can reload it while the game runs: everything created through the base class
@@ -19,7 +23,7 @@ namespace MyMod
     /// <c>MyModPlugin</c>, the description passed to <c>RegisterMod</c> and <see cref="ExpectedGameVersion"/>.
     /// </remarks>
     [BepInPlugin(PluginGuid, PluginName, PluginVersion)]
-    [BepInDependency("com.mqdframework.core", "0.1.2")]
+    [BepInDependency("com.mqdframework.core", "0.2.0")]
     public class MyModPlugin : ReloadableMod
     {
         /// <summary>BepInEx plugin GUID. Must be globally unique (reverse-domain format). Keep it the same between builds.</summary>
@@ -41,7 +45,7 @@ namespace MyMod
         private const string ExpectedGameVersion = "";
 
         /// <summary>The mod's log source; set in <c>Awake</c> and cleared on cleanup.</summary>
-        internal static ManualLogSource Log { get; private set; }
+        internal static ManualLogSource? Log { get; private set; }
 
         private void Awake()
         {
@@ -50,7 +54,9 @@ namespace MyMod
 
             CheckGameVersion();
 
+            //#if (!no-tutorial)
             // Registers the mod with the framework and adds an overlay section (toggle key: F6 by default).
+            //#endif
             RegisterMod(PluginName, "A short description of your mod.", DrawUI);
 
             LoadExampleModule();
@@ -76,7 +82,9 @@ namespace MyMod
         {
             if (!string.IsNullOrEmpty(ExpectedGameVersion))
             {
+                //#if (!no-tutorial)
                 // Logs one warning per mod on a mismatch; never blocks the mod.
+                //#endif
                 GameVersion.Check(PluginName, ExpectedGameVersion);
             }
         }
@@ -90,7 +98,9 @@ namespace MyMod
             }
             catch (Exception ex)
             {
+                //#if (!no-tutorial)
                 // A module's own load failure propagates; never let it escape Awake.
+                //#endif
                 Logger.LogError($"Could not load {ExampleModule.Name}: {ex}");
             }
         }

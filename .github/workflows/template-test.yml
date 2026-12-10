@@ -4,12 +4,32 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_call:
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
+  snapshots:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 9.0.x
+
+      - name: Run the snapshot tests
+        run: dotnet test tests/Template.Tests -c Release
+
   scaffold:
     runs-on: ${{ matrix.os }}
     strategy:
@@ -33,11 +53,20 @@ jobs:
         run: dotnet new mqd-mod --name Cool_Mod2 --guid com.test.coolmod2 --modDescription "Test mod." -o "$RUNNER_TEMP/scaffold"
 
       - name: Check the scaffold
-        run: bash scripts/check-template.sh "$RUNNER_TEMP/scaffold" Cool_Mod2 com.test.coolmod2 "Test mod."
+        run: bash scripts/check-template.sh "$RUNNER_TEMP/scaffold" Cool_Mod2
+
+      - name: Check formatting of the scaffold
+        working-directory: ${{ runner.temp }}/scaffold
+        run: |
+          dotnet tool restore
+          dotnet csharpier check .
 
       - name: Build the scaffold
         working-directory: ${{ runner.temp }}/scaffold
         run: dotnet build Cool_Mod2.sln -c Release
+
+      - name: Check the game reference handling
+        run: bash scripts/check-game-refs.sh "$RUNNER_TEMP/scaffold" Cool_Mod2
 
       - name: Package the scaffold
         working-directory: ${{ runner.temp }}/scaffold
@@ -48,3 +77,39 @@ jobs:
         run: |
           if [ "$RUNNER_OS" = "Windows" ]; then py=python; else py=python3; fi
           "$py" -m zipfile -l dist/Cool_Mod2-*-BepInEx.zip | grep -F "BepInEx/plugins/Cool_Mod2/Cool_Mod2.dll"
+
+      - name: Scaffold a library mod without the tutorial
+        run: dotnet new mqd-mod --name Cool_Lib --guid com.test.coollib --modDescription "Test library." --no-tutorial --library -o "$RUNNER_TEMP/scaffold-flags"
+
+      - name: Check formatting of the flags scaffold
+        working-directory: ${{ runner.temp }}/scaffold-flags
+        run: |
+          dotnet tool restore
+          dotnet csharpier check .
+
+      - name: Build the flags scaffold
+        working-directory: ${{ runner.temp }}/scaffold-flags
+        run: dotnet build Cool_Lib.sln -c Release
+
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # MinVer needs the history and the tags
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 9.0.x
+
+      - name: Pack the template
+        run: dotnet pack pack/MQDModding.MQDTemplate.csproj -c Release -o nupkg
+
+      - name: Check the package
+        run: bash scripts/check-template-package.sh nupkg/MQDModding.MQDTemplate.*.nupkg
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: template-package-ci
+          path: nupkg/*.nupkg
+          if-no-files-found: error

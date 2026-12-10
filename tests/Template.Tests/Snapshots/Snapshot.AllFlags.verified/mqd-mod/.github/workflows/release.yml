@@ -1,0 +1,49 @@
+﻿name: Release
+
+# Push a tag that equals PluginVersion in Plugin.cs (X.Y.Z, no v prefix), for example: git tag 1.0.1 && git push origin 1.0.1
+# A manual run (workflow_dispatch) builds and packages only, even when started from a tag: it uploads the zip as the
+# "package" artifact and publishes nothing. Re-running a tag updates the existing release.
+on:
+  push:
+    tags: ['?*.?*.?*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Tag must equal PluginVersion
+        env:
+          REF_NAME: ${{ github.ref_name }}
+        run: bash scripts/check-tag-version.sh "$REF_NAME"
+
+  ci:
+    needs: check
+    # check is skipped on manual runs, so the dependency must tolerate a skipped job.
+    if: ${{ !failure() && !cancelled() }}
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    needs: ci
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: package
+          path: dist
+
+      - uses: ncipollo/release-action@v1
+        with:
+          tag: ${{ github.ref_name }}
+          artifacts: "dist/*.zip"
+          allowUpdates: true
+          generateReleaseNotes: true
